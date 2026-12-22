@@ -58,6 +58,7 @@ const ROUTE_ROLE_REQUIREMENTS: Record<string, StaffRole> = {
   // and falls through to the default STAFF requirement below.
   "/admin/hours": "OWNER",
   "/admin/settings": "OWNER",
+  "/admin/history": "OWNER",
 };
 
 function requiredRoleFor(pathname: string): StaffRole {

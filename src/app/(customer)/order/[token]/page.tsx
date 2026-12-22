@@ -25,7 +25,7 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ to
   const [order, settings] = await Promise.all([
     prisma.order.findUnique({
       where: { publicToken: token },
-      include: { items: { include: { modifiers: true } }, delivery: true },
+      include: { items: { include: { modifiers: true } }, delivery: true, payment: true },
     }),
     getSettings(),
   ]);
@@ -88,6 +88,11 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ to
             <span>{formatCents(order.totalCents)}</span>
           </div>
           <p className="text-xs text-hg-brown/50">Includes {formatCents(order.vatTotalCents)} VAT</p>
+          {!!order.payment?.amountRefundedCents && (
+            <p className="pt-2 font-medium text-hg-ink">
+              Refunded {formatCents(order.payment.amountRefundedCents)}. Your bank can take 5 to 10 days to show it.
+            </p>
+          )}
         </div>
       </div>
 

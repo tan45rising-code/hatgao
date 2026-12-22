@@ -26,6 +26,7 @@ const STAFF_LINKS = [
 
 const OWNER_LINKS = [
   { href: "/admin/orders", label: "Orders" },
+  { href: "/admin/history", label: "Past orders" },
   { href: "/admin/menu", label: "Categories" },
   { href: "/admin/menu/products", label: "Products" },
   { href: "/admin/menu/modifier-groups", label: "Modifier groups" },
@@ -38,7 +39,7 @@ export function AdminNav({ role }: { role: StaffRole }) {
   const links = role === "OWNER" ? OWNER_LINKS : STAFF_LINKS;
 
   return (
-    <nav className="flex gap-2 border-b border-neutral-200 bg-white px-6 py-3">
+    <nav className="flex flex-wrap gap-2 border-b border-neutral-200 bg-white px-6 py-3">
       {links.map(({ href, label }) => {
         // "/admin/menu" is also a prefix of "/admin/menu/products", so it
         // needs an exact match; the rest are fine matching anything

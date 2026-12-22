@@ -15,6 +15,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/server/db";
 import { assertTransition } from "@/server/orders/state-machine";
 import { recordAuditLog } from "@/server/audit/log";
+import { syncRefundsFromStripe } from "@/server/payments/refund";
 
 async function findPaymentByIntentId(paymentIntentId: string) {
   return prisma.payment.findUnique({
@@ -168,6 +169,15 @@ export async function processStripeWebhookEvent(event: Stripe.Event): Promise<vo
     case "payment_intent.canceled":
       await handleCanceled(event.data.object as Stripe.PaymentIntent);
       return;
+    // Includes refunds made in Stripe's own dashboard, and ones that later bounce.
+    case "charge.refunded":
+    case "charge.refund.updated":
+    case "refund.failed": {
+      const { payment_intent } = event.data.object as Stripe.Charge | Stripe.Refund;
+      const intentId = typeof payment_intent === "string" ? payment_intent : payment_intent?.id;
+      if (intentId) await syncRefundsFromStripe(intentId);
+      return;
+    }
     default:
       // Notably `payment_intent.succeeded`, which fires after our own
       // manual capture in accept.ts — that call already updated the DB

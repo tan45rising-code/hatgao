@@ -99,6 +99,7 @@ import { createWoltRequest } from "../../src/server/delivery/wolt/client.ts";
 import { createWoltProvider } from "../../src/server/delivery/wolt/provider.ts";
 import { verifyWoltWebhook } from "../../src/server/delivery/wolt/webhook.ts";
 import { DeliveryError } from "../../src/server/delivery/types.ts";
+import { refundableCents, refundProblem, refundStateFromCharge } from "../../src/server/payments/refund-rules.ts";
 import { parseDeliveryRules } from "../../src/server/pricing/delivery-rules.ts";
 
 // ---------------------------------------------------------------- harness --
@@ -1232,6 +1233,39 @@ test("not_delivered ends the delivery, and nothing revives it", () => {
   const ended = applyWoltEvent({ currentStatus: "DROPOFF_STARTED", eventType: "order.not_delivered" });
   assert.ok(ended.advance && ended.nextStatus === "CANCELLED");
   assert.equal(applyWoltEvent({ currentStatus: "CANCELLED", eventType: "order.delivered" }).advance, false);
+});
+
+section("Refunds");
+
+const paid = { status: "CAPTURED", amountCapturedCents: 2400, amountRefundedCents: 0 };
+
+test("only money actually taken can be refunded", () => {
+  assert.equal(refundableCents(paid), 2400);
+  for (const status of ["AUTHORIZED", "VOIDED", "CAPTURE_FAILED", "REFUNDED"]) {
+    assert.equal(refundableCents({ ...paid, status }), 0);
+  }
+});
+
+test("a refund can't exceed what is left", () => {
+  const part = { status: "PARTIALLY_REFUNDED", amountCapturedCents: 2400, amountRefundedCents: 1000 };
+  assert.equal(refundProblem(part, 1400, 1000), null);
+  assert.ok(refundProblem(part, 1401, 1000));
+  assert.ok(refundProblem(part, 0, 1000));
+});
+
+test("a refund from an out-of-date page is stopped", () => {
+  assert.ok(refundProblem({ ...paid, status: "PARTIALLY_REFUNDED", amountRefundedCents: 500 }, 500, 0));
+});
+
+test("Stripe's charge decides the refund state", () => {
+  const charge = { captured: true, amount_captured: 2400, amount_refunded: 500 };
+  assert.equal(refundStateFromCharge(charge)?.status, "PARTIALLY_REFUNDED");
+  assert.equal(refundStateFromCharge({ ...charge, amount_refunded: 2400 })?.status, "REFUNDED");
+  assert.equal(refundStateFromCharge({ ...charge, amount_refunded: 0 })?.status, "CAPTURED");
+});
+
+test("a released card hold is not recorded as a refund", () => {
+  assert.equal(refundStateFromCharge({ captured: false, amount_captured: 0, amount_refunded: 2400 }), null);
 });
 
 // ------------------------------------------------------------------ report --

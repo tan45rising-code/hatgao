@@ -122,6 +122,12 @@ Still outstanding before this can take a real customer's payment:
 **Phase 6 partly done** — job queue with retries, structured logging,
 Sentry, draft Privacy and Terms pages.
 
+**Refunds built (2026-12-22)** — OWNER-only `/admin/history`, full or
+partial (`src/server/payments/refund.ts`). Stripe's charge is the source of
+truth. Dashboard refunds sync only if the Stripe webhook endpoint also
+sends `charge.refunded`, `charge.refund.updated` and `refund.failed`.
+Refunding does not cancel the order or courier. No refund email.
+
 **Phase 4 deployed (2026-12-22)** to `order.hatgaocy.com`, still on Wolt
 STAGING and Stripe TEST keys. Code in `src/server/delivery`. Verified:
 quote, book on Accept, capture, cancel on Reject, failure paths, and real
