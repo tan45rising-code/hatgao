@@ -20,6 +20,7 @@ const STATUS_LABEL: Record<string, string> = {
   PREPARING: "Preparing",
   READY: "Ready",
   AWAITING_PICKUP: "Awaiting pickup",
+  OUT_FOR_DELIVERY: "Out for delivery",
 };
 
 const STATUS_BADGE_VARIANT: Record<string, "warning" | "success" | "neutral"> = {
@@ -28,7 +29,28 @@ const STATUS_BADGE_VARIANT: Record<string, "warning" | "success" | "neutral"> = 
   PREPARING: "neutral",
   READY: "success",
   AWAITING_PICKUP: "success",
+  OUT_FOR_DELIVERY: "success",
 };
+
+const COURIER_LABEL: Record<string, string> = {
+  QUOTED: "Courier is booked when you accept",
+  CREATION_PENDING: "Booking not confirmed",
+  CREATION_FAILED: "Courier booking failed",
+  CREATED: "Courier booked",
+  PICKUP_STARTED: "Courier on the way here",
+  PICKED_UP: "Courier has the food",
+  DROPOFF_STARTED: "Courier heading to the customer",
+  DELIVERED: "Delivered",
+};
+
+/** Wolt ended it without delivering. Someone has to phone the customer. */
+const COURIER_DEAD = ["CANCELLED", "REJECTED", "CUSTOMER_NO_SHOW"];
+
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Nicosia",
+});
 
 export function OrderCard({
   order,
@@ -85,6 +107,38 @@ export function OrderCard({
         ))}
       </ul>
 
+      {order.delivery && (
+        <div
+          className={`mt-2 rounded px-2 py-1 text-xs ${
+            COURIER_DEAD.includes(order.delivery.status) ? "bg-red-100 text-red-900" : "bg-sky-50 text-sky-900"
+          }`}
+        >
+          <p className="font-semibold">Delivery · {order.delivery.address}</p>
+          <p>
+            {COURIER_DEAD.includes(order.delivery.status)
+              ? `COURIER CANCELLED${order.delivery.errorCode ? ` (${order.delivery.errorCode})` : ""}. Call the customer now.`
+              : (COURIER_LABEL[order.delivery.status] ?? order.delivery.status)}
+            {order.delivery.booked && order.delivery.pickupEta
+              ? ` · pickup about ${timeFormat.format(order.delivery.pickupEta)}`
+              : ""}
+            {order.delivery.trackingUrl && (
+              <>
+                {" · "}
+                <a className="underline" href={order.delivery.trackingUrl} target="_blank" rel="noreferrer">
+                  Track
+                </a>
+              </>
+            )}
+          </p>
+          {order.status === "PLACED" && order.delivery.booked && (
+            <p className="font-semibold">
+              A courier is already booked. Rejecting cancels it and Wolt may charge €3.00.
+            </p>
+          )}
+          {order.delivery.isLarge && <p className="font-semibold">Large order: check it fits in one car.</p>}
+        </div>
+      )}
+
       {order.notes && (
         <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Note: {order.notes}</p>
       )}
@@ -135,7 +189,17 @@ export function OrderCard({
             Mark ready
           </Button>
         )}
-        {order.status === "READY" && (
+        {order.status === "READY" && order.fulfilmentType === "DELIVERY" && (
+          <Button size="sm" onClick={() => onAdvance("OUT_FOR_DELIVERY")} disabled={busy}>
+            Handed to courier
+          </Button>
+        )}
+        {order.status === "OUT_FOR_DELIVERY" && (
+          <Button size="sm" variant="secondary" onClick={() => onAdvance("COMPLETED")} disabled={busy}>
+            Mark delivered
+          </Button>
+        )}
+        {order.status === "READY" && order.fulfilmentType === "PICKUP" && (
           <Button size="sm" onClick={() => onAdvance("AWAITING_PICKUP")} disabled={busy}>
             Ready for pickup
           </Button>

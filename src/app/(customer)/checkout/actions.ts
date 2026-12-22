@@ -8,7 +8,9 @@
  */
 
 import { z } from "zod";
-import { createPickupOrder } from "@/server/orders/create";
+import { validateDeliveryAddress, type DeliveryAddress } from "@/lib/delivery-address";
+import { quoteDeliveryForOrder } from "@/server/delivery/quote-order";
+import { createOrder } from "@/server/orders/create";
 import { abandonOrder } from "@/server/orders/abandon";
 import { loadPricingContext } from "@/server/pricing/load-context";
 import { priceOrder, type CartLineInput } from "@/server/pricing/order-total";
@@ -19,6 +21,25 @@ const cartLineSchema = z.object({
   modifierIds: z.array(z.string()),
   notes: z.string().optional(),
 });
+
+const addressSchema = z.object({
+  street: z.string(),
+  unit: z.string().optional(),
+  city: z.string(),
+  postcode: z.string(),
+  instructions: z.string().optional(),
+});
+
+const fulfilmentSchema = z.discriminatedUnion("fulfilmentType", [
+  z.object({ fulfilmentType: z.literal("PICKUP") }),
+  z.object({
+    fulfilmentType: z.literal("DELIVERY"),
+    address: addressSchema,
+    expectedTotalCents: z.number().int().nonnegative(),
+  }),
+]);
+
+export type FulfilmentChoice = z.infer<typeof fulfilmentSchema>;
 
 const customerSchema = z.object({
   customerName: z.string().trim().min(1, "Name is required"),
@@ -33,6 +54,7 @@ export type StartCheckoutResult =
 
 export async function startCheckoutAction(input: {
   cartLines: CartLineInput[];
+  fulfilment: FulfilmentChoice;
   customer: {
     customerName: string;
     customerPhone: string;
@@ -42,6 +64,7 @@ export async function startCheckoutAction(input: {
 }): Promise<StartCheckoutResult> {
   const lines = z.array(cartLineSchema).safeParse(input.cartLines);
   const customer = customerSchema.safeParse(input.customer);
+  const fulfilment = fulfilmentSchema.safeParse(input.fulfilment);
 
   if (!lines.success || lines.data.length === 0) {
     return { ok: false, reason: "Your cart is empty." };
@@ -50,7 +73,12 @@ export async function startCheckoutAction(input: {
     return { ok: false, reason: customer.error.issues[0]?.message ?? "Please check your details." };
   }
 
-  return createPickupOrder({
+  if (!fulfilment.success) {
+    return { ok: false, reason: "Please check your delivery details." };
+  }
+
+  return createOrder({
+    ...fulfilment.data,
     cartLines: lines.data,
     customerName: customer.data.customerName,
     customerPhone: customer.data.customerPhone,
@@ -80,7 +108,7 @@ export type PreviewResult =
   | { ok: false; errors: string[] };
 
 /** Display-only live total for Step 1 — re-derives from the DB exactly
- * like `createPickupOrder` does, never trusts anything the client sends.
+ * like `createOrder` does, never trusts anything the client sends.
  * No DB writes happen here. */
 export async function previewCartPricingAction(cartLines: CartLineInput[]): Promise<PreviewResult> {
   const parsed = z.array(cartLineSchema).safeParse(cartLines);
@@ -100,5 +128,50 @@ export async function previewCartPricingAction(cartLines: CartLineInput[]): Prom
     subtotalCents: priced.subtotalCents,
     discountCents: priced.discountCents,
     totalCents: priced.foodTotalCents,
+  };
+}
+
+export type DeliveryQuoteResult =
+  | {
+      ok: true;
+      foodTotalCents: number;
+      deliveryFeeCents: number;
+      totalCents: number;
+      etaMinutes: number;
+      address: string;
+      lat: number;
+      lon: number;
+    }
+  | { ok: false; reason: string };
+
+/** Fee and map pin for the address step. No DB writes. */
+export async function quoteDeliveryAction(
+  cartLines: CartLineInput[],
+  address: DeliveryAddress,
+): Promise<DeliveryQuoteResult> {
+  const lines = z.array(cartLineSchema).safeParse(cartLines);
+  const parsedAddress = addressSchema.safeParse(address);
+  if (!lines.success || lines.data.length === 0) return { ok: false, reason: "Your cart is empty." };
+  if (!parsedAddress.success) return { ok: false, reason: "Please check your address." };
+
+  const valid = validateDeliveryAddress(parsedAddress.data);
+  if (!valid.ok) return { ok: false, reason: valid.reason };
+
+  // Price first: no point asking Wolt about a basket we can't deliver.
+  const priced = priceOrder(lines.data, await loadPricingContext("DELIVERY"));
+  if (!priced.ok) return { ok: false, reason: priced.errors[0]?.message ?? "Your order couldn't be priced." };
+
+  const result = await quoteDeliveryForOrder({ address: valid.address, foodTotalCents: priced.foodTotalCents });
+  if (!result.ok) return { ok: false, reason: result.reason };
+
+  return {
+    ok: true,
+    foodTotalCents: priced.foodTotalCents,
+    deliveryFeeCents: result.customerFeeCents,
+    totalCents: priced.foodTotalCents + result.customerFeeCents,
+    etaMinutes: result.quote.dropoffEtaMinutes,
+    address: result.quote.formattedAddress,
+    lat: result.quote.dropoff.lat,
+    lon: result.quote.dropoff.lon,
   };
 }

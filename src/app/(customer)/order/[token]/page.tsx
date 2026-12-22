@@ -25,7 +25,7 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ to
   const [order, settings] = await Promise.all([
     prisma.order.findUnique({
       where: { publicToken: token },
-      include: { items: { include: { modifiers: true } } },
+      include: { items: { include: { modifiers: true } }, delivery: true },
     }),
     getSettings(),
   ]);
@@ -41,7 +41,8 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ to
       <OrderStatusLive
         token={token}
         initialStatus={order.status as OrderStatus}
-        initialStatusCopy={orderStatusCopy(order.status as OrderStatus)}
+        initialStatusCopy={orderStatusCopy(order.status as OrderStatus, order.delivery?.status)}
+        initialTrackingUrl={order.delivery?.trackingUrl ?? null}
       />
 
       <div className="rounded-xl bg-white p-4 shadow-sm">
@@ -76,6 +77,12 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ to
               <span>-{formatCents(order.discountCents)}</span>
             </div>
           )}
+          {order.fulfilmentType === "DELIVERY" && (
+            <div className="flex justify-between text-hg-brown/70">
+              <span>Delivery by Wolt</span>
+              <span>{formatCents(order.customerDeliveryFeeCents)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-base font-semibold text-hg-ink">
             <span>Total</span>
             <span>{formatCents(order.totalCents)}</span>
@@ -85,12 +92,31 @@ export default async function OrderStatusPage({ params }: { params: Promise<{ to
       </div>
 
       <div className="mt-6 rounded-xl bg-white p-4 text-sm text-hg-ink shadow-sm">
-        <p className="font-semibold">Collection</p>
-        <p className="text-hg-brown/70">
-          {settings.restaurantName}, {settings.addressLine}, {settings.city}
-        </p>
-        <p className="text-hg-brown/70">{settings.phone}</p>
-        {order.promisedReadyAt && (
+        {order.fulfilmentType === "DELIVERY" ? (
+          <>
+            <p className="font-semibold">Delivery by Wolt</p>
+            <p className="text-hg-brown/70">
+              {[order.deliveryLine1, order.deliveryLine2, order.deliveryPostcode, order.deliveryCity]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+            <p className="mt-2 text-hg-brown/70">
+              Keep your phone on: the courier waits 5 minutes and will try to call you twice.
+            </p>
+            <p className="mt-2 text-hg-brown/70">
+              Questions? {settings.restaurantName}: {settings.phone} · {settings.email}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="font-semibold">Collection</p>
+            <p className="text-hg-brown/70">
+              {settings.restaurantName}, {settings.addressLine}, {settings.city}
+            </p>
+            <p className="text-hg-brown/70">{settings.phone}</p>
+          </>
+        )}
+        {order.fulfilmentType === "PICKUP" && order.promisedReadyAt && (
           <p className="mt-2 text-hg-brown/70">
             Ready around{" "}
             {new Intl.DateTimeFormat("en-GB", {

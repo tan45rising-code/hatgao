@@ -4,6 +4,9 @@
  * only ever says `ACCEPTED` once that succeeds — so there's no window
  * where the database claims the order was accepted but the card was
  * never actually charged.
+ *
+ * Delivery orders book the courier BEFORE capturing. If booking fails nothing
+ * has been charged and the order stays at PLACED; staff retry or reject.
  */
 
 import { prisma } from "@/server/db";
@@ -13,6 +16,7 @@ import { getSettings } from "@/server/settings/get-settings";
 import { recordAuditLog } from "@/server/audit/log";
 import { stripe } from "@/server/payments/stripe/client";
 import { sendOrderConfirmationEmail } from "@/server/notifications/order-confirmation-email";
+import { bookDelivery } from "@/server/delivery/book";
 
 export type AcceptOrderInput = {
   orderId: string;
@@ -46,10 +50,22 @@ export async function acceptOrder(input: AcceptOrderInput): Promise<AcceptOrderR
     return { ok: false, error: "This order has no payment to capture." };
   }
 
+  const settings = await getSettings();
+  const prepMinutes = suggestedPrepMinutes(new Date(), {
+    defaultPrepMinutes: settings.defaultPrepMinutes,
+    peakPrepMinutes: settings.peakPrepMinutes,
+    peakWindows: DEFAULT_PEAK_WINDOWS,
+    timezone: settings.timezone,
+  });
+
+  if (order.fulfilmentType === "DELIVERY") {
+    const booked = await bookDelivery({ orderId: order.id, prepMinutes });
+    if (!booked.ok) return { ok: false, error: `${booked.error} No money has been taken.` };
+  }
+
   let capturedAmount: number;
   try {
-    const captured = await stripe.paymentIntents.capture(order.payment.providerPaymentIntentId);
-    capturedAmount = captured.amount_received || captured.amount;
+    capturedAmount = await capture(order.payment.providerPaymentIntentId);
   } catch (err) {
     await prisma.payment.update({
       where: { id: order.payment.id },
@@ -69,7 +85,11 @@ export async function acceptOrder(input: AcceptOrderInput): Promise<AcceptOrderR
     // Order.status is deliberately left at PLACED — staff can retry, or
     // investigate in the Stripe dashboard, rather than the order silently
     // sitting "accepted" with no money actually taken.
-    return { ok: false, error: "Payment could not be captured. The order has not been accepted." };
+    const courier =
+      order.fulfilmentType === "DELIVERY"
+        ? " A courier IS booked: press Accept again now, or Reject to cancel the courier."
+        : "";
+    return { ok: false, error: `Payment could not be captured. The order has not been accepted.${courier}` };
   }
 
   // Stripe has now captured the money. The DB write below MUST land even
@@ -78,19 +98,15 @@ export async function acceptOrder(input: AcceptOrderInput): Promise<AcceptOrderR
   // stale-version mismatch (money taken, order stuck at PLACED forever).
   // So this uses a plain `update` keyed only on `id`, not a versioned
   // `updateMany`, and reloads the row instead of trusting the stale copy.
-  const settings = await getSettings();
   const now = new Date();
-  const prepMinutes = suggestedPrepMinutes(now, {
-    defaultPrepMinutes: settings.defaultPrepMinutes,
-    peakPrepMinutes: settings.peakPrepMinutes,
-    peakWindows: DEFAULT_PEAK_WINDOWS,
-    timezone: settings.timezone,
-  });
   const promisedReadyAt = new Date(now.getTime() + prepMinutes * 60_000);
 
   assertTransition("PLACED", "ACCEPTED", { fulfilmentType: order.fulfilmentType, actorType: "STAFF" });
 
   const fresh = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+  // Another tablet finished first (only reachable if both captured "once"
+  // between them). Don't record it twice or email the customer twice.
+  if (fresh.status === "ACCEPTED") return { ok: false, error: "Someone else already handled this order." };
   if (fresh.status !== "PLACED") {
     // Extremely unlikely (Stripe only lets one capture succeed), but if
     // the order moved on some other way between the capture call and now,
@@ -159,4 +175,19 @@ export async function acceptOrder(input: AcceptOrderInput): Promise<AcceptOrderR
   await sendOrderConfirmationEmail(order.id);
 
   return { ok: true };
+}
+
+/**
+ * If an earlier capture succeeded but we never heard back, a retry throws.
+ * Ask Stripe what actually happened before calling it a failure.
+ */
+async function capture(paymentIntentId: string): Promise<number> {
+  try {
+    const captured = await stripe.paymentIntents.capture(paymentIntentId);
+    return captured.amount_received || captured.amount;
+  } catch (err) {
+    const current = await stripe.paymentIntents.retrieve(paymentIntentId).catch(() => null);
+    if (current?.status === "succeeded") return current.amount_received;
+    throw err;
+  }
 }

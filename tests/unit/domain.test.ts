@@ -91,6 +91,14 @@ import { randomOrderNumber } from "../../src/server/orders/order-number.ts";
 import { orderStatusCopy } from "../../src/server/orders/status-copy.ts";
 import { parseHHMM } from "../../src/lib/time.ts";
 import { nextRunAfter } from "../../src/server/jobs/backoff.ts";
+import { SignJWT } from "jose";
+import { normalizePhone } from "../../src/lib/phone.ts";
+import { validateDeliveryAddress } from "../../src/lib/delivery-address.ts";
+import { readWoltConfig } from "../../src/server/delivery/config.ts";
+import { createWoltRequest } from "../../src/server/delivery/wolt/client.ts";
+import { verifyWoltWebhook } from "../../src/server/delivery/wolt/webhook.ts";
+import { DeliveryError } from "../../src/server/delivery/types.ts";
+import { parseDeliveryRules } from "../../src/server/pricing/delivery-rules.ts";
 
 // ---------------------------------------------------------------- harness --
 let passed = 0;
@@ -1086,6 +1094,121 @@ test("returns null once attempts reach maxAttempts — caller marks the job DEAD
   const now = new Date();
   assert.equal(nextRunAfter(5, 5, now), null);
   assert.equal(nextRunAfter(6, 5, now), null); // never called with attempts > maxAttempts, but must not retry forever if it were
+});
+
+// ----------------------------------------------------------------- delivery --
+section("Delivery: inputs and configuration");
+
+test("phone numbers become E.164", () => {
+  assert.equal(normalizePhone("99 123456"), "+35799123456");
+  assert.equal(normalizePhone("22-002235"), "+35722002235");
+  assert.equal(normalizePhone("00357 99123456"), "+35799123456");
+  assert.equal(normalizePhone("+44 7700 900123"), "+447700900123");
+  for (const bad of ["12345", "abc", "+357123", "88123456"]) assert.equal(normalizePhone(bad), null, bad);
+});
+
+test("an address needs a house number and a 4-digit postcode", () => {
+  const good = { street: "Ledras 10", city: "Nicosia", postcode: "10 11" };
+  const result = validateDeliveryAddress(good);
+  assert.ok(result.ok && result.address.postcode === "1011");
+  assert.equal(validateDeliveryAddress({ ...good, street: "Ledras" }).ok, false);
+  assert.equal(validateDeliveryAddress({ ...good, postcode: "" }).ok, false);
+});
+
+const woltEnv = {
+  WOLT_API_BASE_URL: "https://daas-public-api.development.dev.woltapi.com",
+  WOLT_MERCHANT_ID: "m",
+  WOLT_VENUE_ID: "v",
+  WOLT_API_TOKEN: "t",
+  WOLT_WEBHOOK_CLIENT_SECRET: "s",
+};
+
+test("delivery stays off without a webhook secret", () => {
+  assert.equal(readWoltConfig({ ...woltEnv, WOLT_WEBHOOK_CLIENT_SECRET: "" }), null);
+  assert.ok(readWoltConfig({ ...woltEnv, STRIPE_SECRET_KEY: "sk_test_x" }));
+});
+
+test("live card payments are never paired with Wolt's test server", () => {
+  assert.equal(readWoltConfig({ ...woltEnv, STRIPE_SECRET_KEY: "sk_live_x" }), null);
+});
+
+test("a malformed pricing rule is skipped, not applied", () => {
+  const rules = parseDeliveryRules([
+    { ruleType: "FLAT_FEE", priority: 1, config: { feeCents: "free" } },
+    { ruleType: "FREE_ABOVE_THRESHOLD", priority: 2, config: { thresholdCents: 3000 } },
+  ]);
+  assert.deepEqual(rules, [{ type: "FREE_ABOVE_THRESHOLD", priority: 2, thresholdCents: 3000 }]);
+});
+
+section("Delivery: Wolt HTTP client");
+
+const noSleep = async () => {};
+function fakeFetch(responses: Array<Response | Error>) {
+  let calls = 0;
+  const impl = (async () => {
+    const next = responses[Math.min(calls++, responses.length - 1)]!;
+    if (next instanceof Error) throw next;
+    return next.clone();
+  }) as typeof fetch;
+  return { impl, calls: () => calls };
+}
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const client = (impl: typeof fetch) =>
+  createWoltRequest({ baseUrl: "https://wolt.invalid", token: "t", fetchImpl: impl, sleep: noSleep });
+async function failure(promise: Promise<unknown>): Promise<DeliveryError> {
+  try {
+    await promise;
+  } catch (error) {
+    return error as DeliveryError;
+  }
+  throw new Error("expected a failure");
+}
+
+test("a 4xx is not retried and keeps Wolt's error code", async () => {
+  const fetcher = fakeFetch([json(400, { error_code: "DROPOFF_OUTSIDE_OF_DELIVERY_AREA" })]);
+  const error = await failure(client(fetcher.impl)("POST", "/x", {}));
+  assert.equal(fetcher.calls(), 1);
+  assert.equal(error.code, "DROPOFF_OUTSIDE_OF_DELIVERY_AREA");
+  assert.equal(error.ambiguous, false);
+});
+
+test("a 5xx is retried, then succeeds", async () => {
+  const fetcher = fakeFetch([json(500, {}), json(201, { ok: 1 })]);
+  assert.deepEqual(await client(fetcher.impl)("POST", "/x", {}), { ok: 1 });
+  assert.equal(fetcher.calls(), 2);
+});
+
+test("a timeout stays ambiguous even if a later attempt says no", async () => {
+  const fetcher = fakeFetch([new Error("timeout"), json(400, { error_code: "X" })]);
+  assert.equal((await failure(client(fetcher.impl)("POST", "/x", {}))).ambiguous, true);
+});
+
+section("Delivery: webhooks");
+
+const secret = "a-test-webhook-secret-that-is-long-enough";
+const sign = (payload: Record<string, unknown>, key = secret) =>
+  new SignJWT(payload).setProtectedHeader({ alg: "HS256" }).sign(new TextEncoder().encode(key));
+const sample = {
+  type: "order.picked_up",
+  dispatched_at: "2026-12-22T10:00:00Z",
+  details: { id: "e1", wolt_order_reference_id: "w1", merchant_order_reference_id: null },
+};
+
+test("a correctly signed event is read, with a stable id", async () => {
+  const first = await verifyWoltWebhook(await sign(sample), secret);
+  const again = await verifyWoltWebhook(await sign(sample), secret);
+  assert.equal(first.orderReferenceId, "w1");
+  assert.equal(first.eventId, again.eventId);
+});
+
+test("a forged event is refused", async () => {
+  await assert.rejects(verifyWoltWebhook(await sign(sample, "not-our-secret-but-also-long-enough"), secret));
+});
+
+test("not_delivered ends the delivery, and nothing revives it", () => {
+  const ended = applyWoltEvent({ currentStatus: "DROPOFF_STARTED", eventType: "order.not_delivered" });
+  assert.ok(ended.advance && ended.nextStatus === "CANCELLED");
+  assert.equal(applyWoltEvent({ currentStatus: "CANCELLED", eventType: "order.delivered" }).advance, false);
 });
 
 // ------------------------------------------------------------------ report --

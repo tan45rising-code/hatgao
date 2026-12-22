@@ -24,16 +24,18 @@ const AVAILABILITY_MESSAGES: Record<NonNullable<ServiceAvailability["reason"]>, 
 
 export function checkoutGate(
   availability: ServiceAvailability,
-  pickupEnabled: boolean,
+  fulfilmentEnabled: boolean,
   pricing: PricingResult,
+  fulfilmentType: "PICKUP" | "DELIVERY" = "PICKUP",
 ): CheckoutGateResult {
   if (!availability.acceptingOrders) {
     const reason = availability.reason ? AVAILABILITY_MESSAGES[availability.reason] : "We're not accepting orders right now.";
     return { ok: false, reason };
   }
 
-  if (!pickupEnabled) {
-    return { ok: false, reason: "Collection isn't available right now." };
+  if (!fulfilmentEnabled) {
+    const name = fulfilmentType === "DELIVERY" ? "Delivery" : "Collection";
+    return { ok: false, reason: `${name} isn't available right now.` };
   }
 
   if (!pricing.ok) {

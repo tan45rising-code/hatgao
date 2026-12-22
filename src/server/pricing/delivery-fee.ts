@@ -16,6 +16,12 @@
 
 import type { Cents } from "@/lib/money";
 
+/**
+ * VAT inside the delivery fee. ASSUMPTION, not confirmed: 19% (standard
+ * rate). Too high is safer than too low until Tan's accountant answers.
+ */
+export const DELIVERY_FEE_VAT_BPS = 1900;
+
 export type DeliveryPricingRuleType =
   | "FLAT_FEE"
   | "PASS_THROUGH"

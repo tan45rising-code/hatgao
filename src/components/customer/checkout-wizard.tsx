@@ -29,7 +29,13 @@ import { Elements } from "@stripe/react-stripe-js";
 import { useCart } from "@/lib/cart/cart-context";
 import { formatCents } from "@/lib/money";
 import { stripePromise } from "@/lib/stripe-client";
-import { startCheckoutAction, previewCartPricingAction, abandonCheckoutAction } from "@/app/(customer)/checkout/actions";
+import {
+  startCheckoutAction,
+  previewCartPricingAction,
+  abandonCheckoutAction,
+  quoteDeliveryAction,
+  type DeliveryQuoteResult,
+} from "@/app/(customer)/checkout/actions";
 import type { CartLineInput } from "@/server/pricing/order-total";
 import { CheckoutPaymentForm } from "./checkout-payment-form";
 
@@ -45,7 +51,21 @@ function toCartLineInputs(lines: ReturnType<typeof useCart>["cart"]["lines"]): C
   }));
 }
 
-export function CheckoutWizard({ restaurantPhone }: { restaurantPhone: string }) {
+/** OpenStreetMap embed, so the customer can check the pin before paying. */
+function mapSrc(lat: number, lon: number): string {
+  const bbox = [lon - 0.004, lat - 0.0025, lon + 0.004, lat + 0.0025].map((n) => n.toFixed(6)).join(",");
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
+}
+
+export function CheckoutWizard({
+  restaurantPhone,
+  deliveryOffered,
+  pickupOffered,
+}: {
+  restaurantPhone: string;
+  deliveryOffered: boolean;
+  pickupOffered: boolean;
+}) {
   const router = useRouter();
   const { cart } = useCart();
   const cartLines = useMemo(() => toCartLineInputs(cart.lines), [cart.lines]);
@@ -58,6 +78,38 @@ export function CheckoutWizard({ restaurantPhone }: { restaurantPhone: string })
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [goingBack, setGoingBack] = useState(false);
+
+  const [fulfilmentType, setFulfilmentType] = useState<"DELIVERY" | "PICKUP">(
+    deliveryOffered ? "DELIVERY" : "PICKUP",
+  );
+  const isDelivery = fulfilmentType === "DELIVERY";
+  const [address, setAddress] = useState({ street: "", unit: "", city: "Nicosia", postcode: "", instructions: "" });
+  const [quote, setQuote] = useState<Extract<DeliveryQuoteResult, { ok: true }> | null>(null);
+  const [quoting, setQuoting] = useState(false);
+
+  // A quote belongs to one basket and one address; changing either voids it.
+  useEffect(() => setQuote(null), [cartLines, address.street, address.city, address.postcode]);
+
+  function addressField(key: keyof typeof address) {
+    return {
+      value: address[key],
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setAddress((a) => ({ ...a, [key]: e.target.value })),
+    };
+  }
+
+  async function handleQuote() {
+    setQuoting(true);
+    setError(null);
+    try {
+      const result = await quoteDeliveryAction(cartLines, address);
+      if (result.ok) setQuote(result);
+      else setError(result.reason);
+    } catch {
+      setError("We couldn't get a delivery price. Please try again.");
+    }
+    setQuoting(false);
+  }
 
   const [preview, setPreview] = useState<{ totalCents: number } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -85,16 +137,23 @@ export function CheckoutWizard({ restaurantPhone }: { restaurantPhone: string })
 
   async function handleSubmitDetails(e: React.FormEvent) {
     e.preventDefault();
+    // Enter in an address field submits the form; treat it as "check address".
+    if (isDelivery && !quote) return handleQuote();
     setSubmitting(true);
     setError(null);
 
     const result = await startCheckoutAction({
       cartLines,
+      fulfilment:
+        isDelivery && quote
+          ? { fulfilmentType: "DELIVERY", address, expectedTotalCents: quote.totalCents }
+          : { fulfilmentType: "PICKUP" },
       customer: { customerName: name, customerPhone: phone, customerEmail: email || undefined, notes: notes || undefined },
     });
 
     if (!result.ok) {
       setError(result.reason);
+      setQuote(null); // the price may be why; make them see it again
       setSubmitting(false);
       return;
     }
@@ -157,7 +216,31 @@ export function CheckoutWizard({ restaurantPhone }: { restaurantPhone: string })
         Back to menu
       </Link>
 
-      {previewError && (
+      {deliveryOffered && (
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Delivery or collection">
+          {/* Contract §2.9: Wolt is named, and listed first. */}
+          {(["DELIVERY", "PICKUP"] as const).map((type) => (
+            <button
+              key={type}
+              type="button"
+              role="radio"
+              aria-checked={fulfilmentType === type}
+              disabled={type === "PICKUP" && !pickupOffered}
+              onClick={() => {
+                setFulfilmentType(type);
+                setError(null);
+              }}
+              className={`rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-40 ${
+                fulfilmentType === type ? "border-hg-red bg-hg-red/5 text-hg-ink" : "border-hg-brown/20 text-hg-brown"
+              }`}
+            >
+              {type === "DELIVERY" ? "Delivery by Wolt" : "Collection"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {previewError && !isDelivery && (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{previewError}</p>
       )}
 
@@ -177,6 +260,45 @@ export function CheckoutWizard({ restaurantPhone }: { restaurantPhone: string })
         />
       </div>
 
+      {isDelivery && (
+        <p className="-mt-2 text-xs text-hg-brown/70">
+          Please keep your phone on. The courier waits 5 minutes and will try to call you twice.
+        </p>
+      )}
+
+      {isDelivery && (
+        <>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-hg-ink">Street and number</label>
+            <input className={inputClass} autoComplete="address-line1" required {...addressField("street")} />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-hg-ink">Flat, floor, building (optional)</label>
+            <input className={inputClass} autoComplete="address-line2" {...addressField("unit")} />
+          </div>
+          <div className="grid grid-cols-[2fr_1fr] gap-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-hg-ink">City</label>
+              <input className={inputClass} autoComplete="address-level2" required {...addressField("city")} />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-hg-ink">Postcode</label>
+              <input
+                className={inputClass}
+                autoComplete="postal-code"
+                inputMode="numeric"
+                required
+                {...addressField("postcode")}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-hg-ink">Note for the courier (optional)</label>
+            <input className={inputClass} {...addressField("instructions")} />
+          </div>
+        </>
+      )}
+
       <div>
         <label className="mb-1 block text-sm font-medium text-hg-ink">Email (optional)</label>
         <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -194,19 +316,61 @@ export function CheckoutWizard({ restaurantPhone }: { restaurantPhone: string })
 
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
-      <div className="flex items-center justify-between border-t border-hg-brown/10 pt-4">
-        <span className="text-sm text-hg-brown/70">Total</span>
-        <span className="text-lg font-semibold text-hg-ink">
-          {preview ? formatCents(preview.totalCents) : "—"}
-        </span>
+      {isDelivery && quote && (
+        <div className="space-y-2">
+          <p className="text-sm text-hg-ink">
+            Delivering to <strong>{quote.address}</strong>, about {quote.etaMinutes} minutes after we start. Is the pin
+            in the right place?
+          </p>
+          <iframe
+            title="Delivery location"
+            src={mapSrc(quote.lat, quote.lon)}
+            className="h-44 w-full rounded-lg border border-hg-brown/20"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+          <a
+            className="text-sm font-medium text-hg-red underline"
+            href={`https://www.openstreetmap.org/?mlat=${quote.lat}&mlon=${quote.lon}#map=18/${quote.lat}/${quote.lon}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View on a bigger map
+          </a>
+        </div>
+      )}
+
+      <div className="space-y-1 border-t border-hg-brown/10 pt-4">
+        {isDelivery && quote && (
+          <>
+            <div className="flex justify-between text-sm text-hg-brown/70">
+              <span>Food</span>
+              <span>{formatCents(quote.foodTotalCents)}</span>
+            </div>
+            <div className="flex justify-between text-sm text-hg-brown/70">
+              <span>Delivery by Wolt</span>
+              <span>{formatCents(quote.deliveryFeeCents)}</span>
+            </div>
+          </>
+        )}
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-hg-brown/70">Total</span>
+          <span className="text-lg font-semibold text-hg-ink">
+            {isDelivery ? (quote ? formatCents(quote.totalCents) : "—") : preview ? formatCents(preview.totalCents) : "—"}
+          </span>
+        </div>
       </div>
 
       <button
         type="submit"
-        disabled={submitting || !!previewError || !preview}
+        disabled={submitting || quoting || (!isDelivery && (!!previewError || !preview || !pickupOffered))}
         className="w-full rounded-full bg-hg-red px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-hg-red/90 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {submitting ? "Please wait…" : "Continue to payment"}
+        {submitting || quoting
+          ? "Please wait…"
+          : isDelivery && !quote
+            ? "Check address and delivery price"
+            : "Continue to payment"}
       </button>
 
       <p className="text-center text-xs text-hg-brown/50">Questions? Call us on {restaurantPhone}.</p>

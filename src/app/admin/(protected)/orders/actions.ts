@@ -34,14 +34,18 @@ async function requireStaff() {
 export type KitchenActionResult = {
   ok: boolean;
   error?: string;
+  /** Succeeded, but staff still need to do something. */
+  warning?: string;
   orders: KitchenOrderSummary[];
 };
 
-async function withFreshOrders(action: () => Promise<{ ok: boolean; error?: string }>): Promise<KitchenActionResult> {
+async function withFreshOrders(
+  action: () => Promise<{ ok: boolean; error?: string; warning?: string }>,
+): Promise<KitchenActionResult> {
   const result = await action();
   revalidatePath("/admin/orders");
   const orders = await getActiveOrders();
-  return { ok: result.ok, error: result.error, orders };
+  return { ok: result.ok, error: result.error, warning: result.warning, orders };
 }
 
 export async function pollActiveOrdersAction(): Promise<KitchenActionResult> {

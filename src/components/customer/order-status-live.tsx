@@ -23,13 +23,17 @@ export function OrderStatusLive({
   token,
   initialStatus,
   initialStatusCopy,
+  initialTrackingUrl,
 }: {
   token: string;
   initialStatus: OrderStatus;
   initialStatusCopy: string;
+  initialTrackingUrl: string | null;
 }) {
   const [status, setStatus] = useState(initialStatus);
   const [statusCopy, setStatusCopy] = useState(initialStatusCopy);
+
+  const [trackingUrl, setTrackingUrl] = useState(initialTrackingUrl);
 
   useEffect(() => {
     if (isTerminal(status)) return;
@@ -40,6 +44,7 @@ export function OrderStatusLive({
       if (cancelled || !snapshot) return;
       setStatus(snapshot.status);
       setStatusCopy(snapshot.statusCopy);
+      setTrackingUrl(snapshot.trackingUrl);
     }, POLL_INTERVAL_MS);
 
     return () => {
@@ -48,5 +53,14 @@ export function OrderStatusLive({
     };
   }, [token, status]);
 
-  return <p className="mb-6 text-base text-hg-brown">{statusCopy}</p>;
+  return (
+    <div className="mb-6">
+      <p className="text-base text-hg-brown">{statusCopy}</p>
+      {trackingUrl && (
+        <a className="text-sm font-medium text-hg-red underline" href={trackingUrl} target="_blank" rel="noreferrer">
+          Track your courier (Wolt)
+        </a>
+      )}
+    </div>
+  );
 }

@@ -44,6 +44,7 @@ export const WOLT_EVENT_TYPES = [
   "order.dropoff_arrival",
   "order.dropoff_completed",
   "order.delivered",
+  "order.not_delivered",
   "order.dropoff_eta_updated",
   "order.handshake_delivery",
   "order.customer_no_show", // optional subscription
@@ -81,6 +82,8 @@ const EVENT_TO_STATUS: Partial<Record<WoltEventType, DeliveryStatus>> = {
   "order.dropoff_started": "DROPOFF_STARTED",
   "order.dropoff_completed": "DELIVERED",
   "order.delivered": "DELIVERED",
+  // Final. Covers more than no-shows, so the reason is stored alongside.
+  "order.not_delivered": "CANCELLED",
   "order.customer_no_show": "CUSTOMER_NO_SHOW",
 };
 

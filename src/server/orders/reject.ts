@@ -1,7 +1,7 @@
 /**
- * Staff rejecting an order. Cancels the Stripe authorization hold (no fee
- * — there's no Wolt delivery yet to cancel; that penalty only applies
- * from Phase 4 onward, and only after a delivery was actually created).
+ * Staff rejecting an order. Releases the Stripe authorization hold. A courier
+ * is only booked on Accept, so usually there is nothing to cancel; the
+ * exception is a booking that succeeded before card capture failed.
  */
 
 import { prisma } from "@/server/db";
@@ -9,6 +9,7 @@ import { assertTransition } from "@/server/orders/state-machine";
 import { recordAuditLog } from "@/server/audit/log";
 import { stripe } from "@/server/payments/stripe/client";
 import { sendOrderRejectionEmail } from "@/server/notifications/order-rejection-email";
+import { cancelDelivery } from "@/server/delivery/book";
 
 export type RejectOrderInput = {
   orderId: string;
@@ -17,7 +18,7 @@ export type RejectOrderInput = {
   reason: string;
 };
 
-export type RejectOrderResult = { ok: true } | { ok: false; error: string };
+export type RejectOrderResult = { ok: true; warning?: string } | { ok: false; error: string };
 
 export async function rejectOrder(input: RejectOrderInput): Promise<RejectOrderResult> {
   const order = await prisma.order.findUnique({
@@ -37,18 +38,27 @@ export async function rejectOrder(input: RejectOrderInput): Promise<RejectOrderR
     return { ok: false, error: "This order has no payment to release." };
   }
 
+  // Courier first: if Wolt won't cancel, don't release the money yet.
+  const courier = await cancelDelivery(order.id, "Restaurant rejected the order");
+  if (!courier.ok) return { ok: false, error: courier.error };
+
   try {
     await stripe.paymentIntents.cancel(order.payment.providerPaymentIntentId);
   } catch (err) {
-    await recordAuditLog({
-      actorType: "STAFF",
-      actorId: input.actorId,
-      action: "ORDER_REJECT_CANCEL_FAILED",
-      entityType: "Order",
-      entityId: order.id,
-      after: { error: err instanceof Error ? err.message : String(err) },
-    });
-    return { ok: false, error: "Payment could not be released. The order has not been rejected." };
+    // A hold that already lapsed or was cancelled is released, which is all we
+    // wanted. Without this check such an order could never be rejected.
+    const current = await stripe.paymentIntents.retrieve(order.payment.providerPaymentIntentId).catch(() => null);
+    if (current?.status !== "canceled") {
+      await recordAuditLog({
+        actorType: "STAFF",
+        actorId: input.actorId,
+        action: "ORDER_REJECT_CANCEL_FAILED",
+        entityType: "Order",
+        entityId: order.id,
+        after: { error: err instanceof Error ? err.message : String(err) },
+      });
+      return { ok: false, error: "Payment could not be released. The order has not been rejected." };
+    }
   }
 
   assertTransition("PLACED", "REJECTED", { fulfilmentType: order.fulfilmentType, actorType: "STAFF" });
@@ -101,5 +111,5 @@ export async function rejectOrder(input: RejectOrderInput): Promise<RejectOrderR
   // successful Reject (payment already released) into an error for staff.
   await sendOrderRejectionEmail(order.id);
 
-  return { ok: true };
+  return { ok: true, warning: courier.warning };
 }

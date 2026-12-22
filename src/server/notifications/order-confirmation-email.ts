@@ -43,6 +43,7 @@ function buildEmailHtml(input: {
   subtotalCents: number;
   discountCents: number;
   totalCents: number;
+  delivery: { address: string; feeCents: number; trackingUrl: string | null } | null;
 }): string {
   const rows = input.items
     .map((item) => {
@@ -65,6 +66,22 @@ function buildEmailHtml(input: {
       ? `<tr><td style="padding:4px 0;color:#6b6157;">Discount</td><td style="padding:4px 0;text-align:right;color:#6b6157;">-${formatCents(input.discountCents)}</td></tr>`
       : "";
 
+  const feeRow = input.delivery
+    ? `<tr><td style="padding:4px 0;color:#6b6157;">Delivery by Wolt</td><td style="padding:4px 0;text-align:right;color:#6b6157;">${formatCents(input.delivery.feeCents)}</td></tr>`
+    : "";
+
+  const fulfilment = input.delivery
+    ? `<p style="margin-top:20px;"><strong>Delivery by Wolt</strong><br>
+      ${escapeHtml(input.delivery.address)}<br>
+      Keep your phone on: the courier waits 5 minutes and will try to call you twice.
+      ${input.delivery.trackingUrl ? `<br><a href="${escapeHtml(input.delivery.trackingUrl)}" style="color:#c52d24;">Track your courier</a>` : ""}
+    </p>
+    <p>Questions? ${escapeHtml(input.restaurantName)}, ${escapeHtml(input.phone)}</p>`
+    : `<p style="margin-top:20px;"><strong>Collection</strong><br>
+      ${escapeHtml(input.restaurantName)}, ${escapeHtml(input.addressLine)}, ${escapeHtml(input.city)}<br>
+      ${escapeHtml(input.phone)}
+    </p>`;
+
   return `
   <div style="font-family:sans-serif;max-width:480px;margin:0 auto;color:#141313;">
     <h1 style="font-size:20px;">Order ${escapeHtml(input.orderNumber)} confirmed</h1>
@@ -73,12 +90,10 @@ function buildEmailHtml(input: {
     <table style="width:100%;border-collapse:collapse;border-top:1px solid #e5ddd0;margin-top:8px;padding-top:8px;">
       <tr><td style="padding:4px 0;color:#6b6157;">Subtotal</td><td style="padding:4px 0;text-align:right;color:#6b6157;">${formatCents(input.subtotalCents)}</td></tr>
       ${discountRow}
+      ${feeRow}
       <tr><td style="padding:4px 0;font-weight:600;">Total</td><td style="padding:4px 0;text-align:right;font-weight:600;">${formatCents(input.totalCents)}</td></tr>
     </table>
-    <p style="margin-top:20px;"><strong>Collection</strong><br>
-      ${escapeHtml(input.restaurantName)}, ${escapeHtml(input.addressLine)}, ${escapeHtml(input.city)}<br>
-      ${escapeHtml(input.phone)}
-    </p>
+    ${fulfilment}
     <p><a href="${input.statusUrl}" style="color:#c52d24;">Track your order status</a></p>
   </div>`;
 }
@@ -92,7 +107,7 @@ function buildEmailHtml(input: {
 export async function sendOrderConfirmationEmailOrThrow(orderId: string): Promise<void> {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { items: { include: { modifiers: true } } },
+    include: { items: { include: { modifiers: true } }, delivery: true },
   });
 
   if (!order || !order.customerEmail) return;
@@ -117,6 +132,16 @@ export async function sendOrderConfirmationEmailOrThrow(orderId: string): Promis
     subtotalCents: order.subtotalCents,
     discountCents: order.discountCents,
     totalCents: order.totalCents,
+    delivery:
+      order.fulfilmentType === "DELIVERY"
+        ? {
+            address: [order.deliveryLine1, order.deliveryLine2, order.deliveryPostcode, order.deliveryCity]
+              .filter(Boolean)
+              .join(", "),
+            feeCents: order.customerDeliveryFeeCents,
+            trackingUrl: order.delivery?.trackingUrl ?? null,
+          }
+        : null,
   });
 
   const fromAddress = process.env.EMAIL_FROM ?? "orders@hatgaocy.com";

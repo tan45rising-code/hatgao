@@ -133,6 +133,7 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
     const result = await rejectOrderAction(orderId, version, reason);
     setOrders(result.orders);
     if (!result.ok) setError(result.error ?? "Couldn't reject the order.");
+    else if (result.warning) setError(result.warning);
     setBusyOrderId(null);
   }
 

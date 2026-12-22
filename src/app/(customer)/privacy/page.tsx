@@ -21,7 +21,7 @@ export default async function PrivacyPolicyPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 text-hg-ink">
       <h1 className="mb-1 font-display text-2xl font-semibold">Privacy Policy</h1>
-      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 26 August 2026</p>
+      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 22 December 2026</p>
 
       <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <strong>Draft pending review.</strong> The boxed placeholders below need real details filled in — see
@@ -54,8 +54,7 @@ export default async function PrivacyPolicyPage() {
           <li>Your email address (optional — only if you want an order confirmation emailed to you).</li>
           <li>What you ordered, any notes you add, and your order history with us.</li>
           <li>
-            If you order delivery once that&apos;s available: your delivery address, used to arrange collection by our
-            courier partner Wolt.
+            If you order delivery: your delivery address and any note for the courier.
           </li>
         </ul>
         <p>
@@ -96,8 +95,12 @@ export default async function PrivacyPolicyPage() {
             <strong>Vercel and Neon</strong> — hosting the website and database that store your order.
           </li>
           <li>
-            <strong>Wolt</strong> — once delivery is available, your name, phone number, and delivery address, so a
-            courier can bring you your order.
+            <strong>Wolt</strong> — for delivery orders, your name, phone number, email if given, delivery address and
+            courier note, so a courier can bring you your order.
+          </li>
+          <li>
+            <strong>OpenStreetMap</strong> — when you check a delivery address, your browser loads a map of that spot
+            from them.
           </li>
         </ul>
       </section>

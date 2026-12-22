@@ -12,7 +12,11 @@
 
 import type { OrderStatus } from "@/server/orders/state-machine";
 
-export function orderStatusCopy(status: OrderStatus): string {
+export function orderStatusCopy(status: OrderStatus, deliveryStatus?: string): string {
+  const courierGone = ["CANCELLED", "REJECTED", "CUSTOMER_NO_SHOW"].includes(deliveryStatus ?? "");
+  if (courierGone && !["REJECTED", "CANCELLED", "COMPLETED"].includes(status)) {
+    return "There's a problem with the delivery. Please call us, or we'll call you.";
+  }
   switch (status) {
     case "DRAFT":
       return "Building your order.";

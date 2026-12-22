@@ -117,7 +117,37 @@ Still outstanding before this can take a real customer's payment:
   numbers.
 - Order confirmation is on-screen only (no email — `RESEND_API_KEY`
   isn't configured; deferred by agreement with Tan, not an oversight).
-- Delivery/Wolt remains entirely out of scope — Phase 4.
+- (Delivery is now built — see Phase 4 below.)
+
+**Phase 6 partly done** — job queue with retries, structured logging,
+Sentry, draft Privacy and Terms pages.
+
+**Phase 4 built (2026-12-22), branch `phase-4-delivery`, not deployed.**
+Code in `src/server/delivery`. Verified against Wolt STAGING and Stripe
+test mode: quote, book on Accept, capture, cancel on Reject, failure
+paths. **Not verified:** a real webhook from Wolt (needs a public URL;
+only self-signed test events so far).
+
+To go live on an environment:
+1. Set all five `WOLT_*` variables (see `.env.example`).
+2. `npx tsx scripts/register-wolt-webhook.ts https://<site>` — the site
+   must have the same `WOLT_WEBHOOK_CLIENT_SECRET`.
+3. Delivery is hidden if any variable is missing, if the admin switch is
+   off, or if a live Stripe key is paired with Wolt's staging URL.
+
+Learned from staging:
+- A postcode is mandatory: without it Wolt quoted a "binding" address
+  14.7 km from the intended one.
+- Creating a delivery twice with the same `merchant_order_reference_id`
+  returns the same delivery, even with a new quote. Retries are safe.
+- Wolt has no endpoint to read a delivery's status. Webhooks only, plus
+  the manual "Handed to courier" / "Mark delivered" buttons.
+- The menu seed already holds delivery pricing rules (free over €25,
+  customer pays at most €4, refuse above €8 cost).
+
+Open: staging quotes €7.00 where the contract says €3.50; VAT on the
+delivery fee is assumed 19%; no rebooking if Wolt cancels after accept;
+no prep-time extension; Wolt logo not yet received.
 
 ## Hard-won gotchas — do not rediscover these
 

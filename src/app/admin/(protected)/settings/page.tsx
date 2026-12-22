@@ -1,5 +1,6 @@
 import { getSettings } from "@/server/settings/get-settings";
 import { formatCents } from "@/lib/money";
+import { readWoltConfig } from "@/server/delivery/config";
 import { updateSettingsAction } from "./actions";
 
 export default async function SettingsPage() {
@@ -22,6 +23,35 @@ export default async function SettingsPage() {
             className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
           />
           <p className="mt-1 text-xs text-neutral-500">Currently {formatCents(settings.minOrderPickupCents)}</p>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm text-neutral-900">
+          <input type="checkbox" name="deliveryEnabled" defaultChecked={settings.deliveryEnabled} />
+          Accepting delivery orders (Wolt)
+        </label>
+        {!readWoltConfig() && (
+          <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
+            Wolt isn&apos;t set up on this server, so customers only see collection.
+          </p>
+        )}
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-neutral-900">Minimum order for delivery</label>
+          <input
+            name="minOrderDelivery"
+            defaultValue={(settings.minOrderDeliveryCents / 100).toFixed(2)}
+            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-neutral-900">Large order warning (items)</label>
+          <input
+            type="number"
+            name="largeOrderItemThreshold"
+            defaultValue={settings.largeOrderItemThreshold}
+            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
+          />
         </div>
 
         <div>

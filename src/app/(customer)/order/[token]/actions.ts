@@ -16,16 +16,21 @@ import type { OrderStatus } from "@/server/orders/state-machine";
 export type OrderStatusSnapshot = {
   status: OrderStatus;
   statusCopy: string;
+  trackingUrl: string | null;
 } | null;
 
 export async function getOrderStatusSnapshotAction(token: string): Promise<OrderStatusSnapshot> {
   const order = await prisma.order.findUnique({
     where: { publicToken: token },
-    select: { status: true },
+    select: { status: true, delivery: { select: { status: true, trackingUrl: true } } },
   });
 
   if (!order) return null;
 
   const status = order.status as OrderStatus;
-  return { status, statusCopy: orderStatusCopy(status) };
+  return {
+    status,
+    statusCopy: orderStatusCopy(status, order.delivery?.status),
+    trackingUrl: order.delivery?.trackingUrl ?? null,
+  };
 }

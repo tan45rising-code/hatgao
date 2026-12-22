@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { readWoltConfig } from "@/server/delivery/config";
 
 /**
  * Plain text-link footer, shared across every customer-facing page via
@@ -10,6 +11,8 @@ import Link from "next/link";
 export function SiteFooter() {
   return (
     <footer className="mx-auto max-w-3xl px-4 pb-24 pt-10 text-center text-xs text-hg-brown/60">
+      {/* Wolt Drive Agreement §2.9. Logo still to come from Wolt's brand pack. */}
+      {readWoltConfig() && <p className="mb-2 font-medium">Delivery by Wolt</p>}
       <Link className="underline" href="/terms">
         Terms &amp; Conditions
       </Link>

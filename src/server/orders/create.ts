@@ -1,18 +1,22 @@
 /**
- * Turns a priced cart into a real, persisted `Order` + a Stripe
- * PaymentIntent — the one place a checkout attempt becomes a row in the
- * database. Guest checkout only (no `Customer` row, no accounts — that's
- * Phase 8); `fulfilmentType` is always `"PICKUP"` here, never taken from
- * the caller, because delivery doesn't exist yet (Phase 4).
+ * Turns a priced cart into a persisted `Order` + Stripe PaymentIntent. Guest
+ * checkout only (accounts are Phase 8).
  *
- * Two-phase by necessity: the DB write happens in one transaction, and the
- * Stripe call happens AFTER that transaction commits. Stripe calls must
- * never sit inside a Prisma transaction — there's no rollback semantics
- * for an external HTTP call, and it would hold a DB connection open across
- * a network round trip for no benefit.
+ * For delivery the fee is re-quoted here, server-side. The browser only says
+ * what total it showed, and we refuse to charge a different one. No courier
+ * is booked yet: that happens when staff accept (see accept.ts).
+ *
+ * The DB write commits first and the Stripe call happens after: an external
+ * HTTP call can't be rolled back, and mustn't hold a DB connection open.
  */
 
 import { randomUUID } from "node:crypto";
+import { validateDeliveryAddress, type DeliveryAddress } from "@/lib/delivery-address";
+import { vatFromGross } from "@/lib/money";
+import { normalizePhone } from "@/lib/phone";
+import { isDeliveryOffered } from "@/server/delivery/availability";
+import { quoteDeliveryForOrder } from "@/server/delivery/quote-order";
+import { DELIVERY_FEE_VAT_BPS } from "@/server/pricing/delivery-fee";
 import { prisma } from "@/server/db";
 import { getAvailability } from "@/server/menu/availability";
 import { buildAvailabilityConfig } from "@/server/settings/get-opening-hours";
@@ -31,24 +35,84 @@ export type CreateOrderInput = {
   customerEmail?: string;
   notes?: string;
   cartLines: CartLineInput[];
-};
+} & (
+  | { fulfilmentType: "PICKUP" }
+  | { fulfilmentType: "DELIVERY"; address: DeliveryAddress; expectedTotalCents: number }
+);
 
 export type CreateOrderResult =
   | { ok: true; clientSecret: string; publicToken: string }
   | { ok: false; reason: string };
 
-export async function createPickupOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
+export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
+  const { fulfilmentType } = input;
   const [availability, settings, pricingContext] = await Promise.all([
     getAvailability(new Date(), await buildAvailabilityConfig()),
     getSettings(),
-    loadPricingContext("PICKUP"),
+    loadPricingContext(fulfilmentType),
   ]);
 
   const priced = priceOrder(input.cartLines, pricingContext);
 
-  const gate = checkoutGate(availability, settings.pickupEnabled, priced);
+  const enabled = fulfilmentType === "DELIVERY" ? isDeliveryOffered(settings) : settings.pickupEnabled;
+  const gate = checkoutGate(availability, enabled, priced, fulfilmentType);
   if (!gate.ok) return { ok: false, reason: gate.reason };
   if (!priced.ok) return { ok: false, reason: priced.errors[0]?.message ?? "Your order couldn't be priced." };
+
+  let customerPhone = input.customerPhone;
+  let deliveryData = {};
+  let deliveryFeeCents = 0;
+
+  if (input.fulfilmentType === "DELIVERY") {
+    const phone = normalizePhone(input.customerPhone);
+    if (!phone) return { ok: false, reason: "Please enter a valid phone number, so the courier can reach you." };
+    customerPhone = phone;
+
+    const address = validateDeliveryAddress(input.address);
+    if (!address.ok) return { ok: false, reason: address.reason };
+
+    const delivery = await quoteDeliveryForOrder({
+      address: address.address,
+      foodTotalCents: priced.foodTotalCents,
+    });
+    if (!delivery.ok) return { ok: false, reason: delivery.reason };
+    deliveryFeeCents = delivery.customerFeeCents;
+
+    if (priced.foodTotalCents + deliveryFeeCents !== input.expectedTotalCents) {
+      return { ok: false, reason: "The price changed since we showed it to you. Please check the new total." };
+    }
+
+    const { quote } = delivery;
+    const distance = quote.distanceMetres;
+    deliveryData = {
+      deliveryLine1: address.address.street,
+      deliveryLine2: address.address.unit ?? null,
+      deliveryCity: address.address.city,
+      deliveryPostcode: address.address.postcode,
+      deliveryLatitude: quote.dropoff.lat,
+      deliveryLongitude: quote.dropoff.lon,
+      deliveryInstructions: address.address.instructions ?? null,
+      customerDeliveryFeeCents: deliveryFeeCents,
+      woltCostCents: quote.priceCents,
+      subsidyCents: delivery.subsidyCents,
+      delivery: {
+        create: {
+          status: "QUOTED" as const,
+          statusRank: 10,
+          shipmentPromiseId: quote.quoteId,
+          promiseValidUntil: quote.validUntil,
+          quotedPriceCents: quote.priceCents,
+          isBinding: quote.binding,
+          // Road distance can exceed the 10 km straight-line limit that the
+          // database constraint encodes; don't let that fail the order.
+          distanceMetres: distance <= 10000 ? distance : null,
+        },
+      },
+    };
+  }
+
+  const totalCents = priced.foodTotalCents + deliveryFeeCents;
+  const vatTotalCents = priced.vatTotalCents + vatFromGross(deliveryFeeCents, DELIVERY_FEE_VAT_BPS);
 
   const idempotencyKey = randomUUID();
 
@@ -60,19 +124,17 @@ export async function createPickupOrder(input: CreateOrderInput): Promise<Create
         orderNumber,
         publicToken: randomUUID(),
         status: "PENDING_PAYMENT",
-        fulfilmentType: "PICKUP",
+        fulfilmentType,
         customerId: null,
         customerName: input.customerName,
-        customerPhone: input.customerPhone,
+        customerPhone,
         customerEmail: input.customerEmail ?? null,
         notes: input.notes ?? null,
         subtotalCents: priced.subtotalCents,
         discountCents: priced.discountCents,
-        customerDeliveryFeeCents: 0,
-        woltCostCents: 0,
-        subsidyCents: 0,
-        vatTotalCents: priced.vatTotalCents,
-        totalCents: priced.foodTotalCents,
+        vatTotalCents,
+        totalCents,
+        ...deliveryData,
         items: {
           create: priced.lines.map((line) => ({
             productId: line.productId,
@@ -141,7 +203,7 @@ export async function createPickupOrder(input: CreateOrderInput): Promise<Create
     // terminal rather than leaving a PENDING_PAYMENT order nothing can
     // ever complete. The order number/public token are simply never
     // reused; the customer retries checkout fresh from Step 1.
-    assertTransition("PENDING_PAYMENT", "FAILED", { fulfilmentType: "PICKUP", actorType: "SYSTEM" });
+    assertTransition("PENDING_PAYMENT", "FAILED", { fulfilmentType, actorType: "SYSTEM" });
 
     await prisma.$transaction([
       prisma.order.update({

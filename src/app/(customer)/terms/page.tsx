@@ -16,7 +16,7 @@ export default async function TermsPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 text-hg-ink">
       <h1 className="mb-1 font-display text-2xl font-semibold">Terms &amp; Conditions</h1>
-      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 26 August 2026</p>
+      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 22 December 2026</p>
 
       <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <strong>Draft pending review.</strong> Get a lawyer to check this (and the Privacy Policy) before relying on
@@ -63,9 +63,15 @@ export default async function TermsPage() {
       <section className="mb-6 space-y-3 text-sm leading-relaxed">
         <h2 className="font-display text-lg font-semibold">Collection and delivery</h2>
         <p>
-          Orders are currently collection-only from {settings.addressLine}, {settings.city}, at the time we confirm
-          when you check out. Once delivery is available, it will be carried out by our courier partner, Wolt — by
-          law, we cannot offer delivery for alcoholic drinks, which remain collection-only.
+          You can collect your order from {settings.addressLine}, {settings.city}, or, where offered at checkout, have
+          it delivered by our courier partner, Wolt. The delivery fee (including VAT) and an estimated delivery time
+          are shown before you pay; the time is an estimate, not a guarantee. We cannot deliver alcoholic drinks,
+          which are collection-only. Payment is by card.
+        </p>
+        <p>
+          For delivery, please be at the address and reachable by phone. The courier waits 5 minutes and will try to
+          call you twice. If you can&apos;t be reached, the delivery may be cancelled, and because food is perishable
+          you may not be refunded.
         </p>
       </section>
 
