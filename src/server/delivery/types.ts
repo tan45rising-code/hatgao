@@ -22,6 +22,8 @@ export type ProviderQuote = {
 
 export type QuoteRequest = {
   address: DeliveryAddress;
+  /** Where the customer put the map pin. Overrides where the provider thinks the address is. */
+  location?: Coordinates;
   /** Our pickup promise. The Venue Lateness Fee is measured against it. */
   prepMinutes: number;
   foodValueCents: number;

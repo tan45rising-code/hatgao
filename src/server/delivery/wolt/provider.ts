@@ -43,13 +43,14 @@ export function createWoltProvider(request: WoltRequest, venueId: string): Deliv
   const venue = `/v1/venues/${encodeURIComponent(venueId)}`;
 
   return {
-    async quote({ address, prepMinutes, foodValueCents }) {
+    async quote({ address, location, prepMinutes, foodValueCents }) {
       const data = parse(
         promiseSchema,
         await request("POST", `${venue}/shipment-promises`, {
           street: address.street,
           city: address.city,
           post_code: address.postcode,
+          ...(location ? { lat: location.lat, lon: location.lon } : {}),
           language: "en",
           min_preparation_time_minutes: Math.min(Math.max(Math.ceil(prepMinutes), 0), 60),
           parcels: [{ count: 1, price: { amount: foodValueCents, currency: "EUR" } }],

@@ -21,7 +21,8 @@
  * neighbor, `clear-cart-on-payment-success.tsx`.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +39,12 @@ import {
 } from "@/app/(customer)/checkout/actions";
 import type { CartLineInput } from "@/server/pricing/order-total";
 import { CheckoutPaymentForm } from "./checkout-payment-form";
+import type { Pin } from "./delivery-map";
+
+const DeliveryMap = dynamic(() => import("./delivery-map"), {
+  ssr: false,
+  loading: () => <div className="h-72 w-full animate-pulse rounded-xl bg-hg-brown/5" />,
+});
 
 const inputClass =
   "w-full rounded-lg border border-hg-brown/20 px-3 py-2 text-base text-hg-ink placeholder:text-hg-brown/40 focus:border-hg-red focus:outline-none";
@@ -49,12 +56,6 @@ function toCartLineInputs(lines: ReturnType<typeof useCart>["cart"]["lines"]): C
     modifierIds: line.modifiers.map((m) => m.modifierId),
     notes: line.notes || undefined,
   }));
-}
-
-/** OpenStreetMap embed, so the customer can check the pin before paying. */
-function mapSrc(lat: number, lon: number): string {
-  const bbox = [lon - 0.004, lat - 0.0025, lon + 0.004, lat + 0.0025].map((n) => n.toFixed(6)).join(",");
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
 }
 
 export function CheckoutWizard({
@@ -87,8 +88,18 @@ export function CheckoutWizard({
   const [quote, setQuote] = useState<Extract<DeliveryQuoteResult, { ok: true }> | null>(null);
   const [quoting, setQuoting] = useState(false);
 
-  // A quote belongs to one basket and one address; changing either voids it.
-  useEffect(() => setQuote(null), [cartLines, address.street, address.city, address.postcode]);
+  /** Where the courier will be sent: Wolt's reading of the address, or wherever the customer moved it. */
+  const [pin, setPin] = useState<Pin | null>(null);
+  /** Lets a slow answer for an old pin or address be ignored. */
+  const quoteRequest = useRef(0);
+
+  // A quote belongs to one basket, address and pin. A new address also means a new pin.
+  useEffect(() => {
+    quoteRequest.current++;
+    setQuoting(false);
+    setQuote(null);
+  }, [cartLines, address.street, address.city, address.postcode]);
+  useEffect(() => setPin(null), [address.street, address.city, address.postcode]);
 
   function addressField(key: keyof typeof address) {
     return {
@@ -98,17 +109,28 @@ export function CheckoutWizard({
     };
   }
 
-  async function handleQuote() {
+  async function handleQuote(position: Pin | null = pin) {
+    const request = ++quoteRequest.current;
     setQuoting(true);
     setError(null);
     try {
-      const result = await quoteDeliveryAction(cartLines, address);
-      if (result.ok) setQuote(result);
-      else setError(result.reason);
+      const result = await quoteDeliveryAction(cartLines, address, position ?? undefined);
+      if (request !== quoteRequest.current) return;
+      if (result.ok) {
+        setQuote(result);
+        setPin({ lat: result.lat, lon: result.lon });
+      } else setError(result.reason);
     } catch {
+      if (request !== quoteRequest.current) return;
       setError("We couldn't get a delivery price. Please try again.");
     }
     setQuoting(false);
+  }
+
+  function handlePinMoved(position: Pin) {
+    setPin(position);
+    setQuote(null);
+    void handleQuote(position);
   }
 
   const [preview, setPreview] = useState<{ totalCents: number } | null>(null);
@@ -146,7 +168,7 @@ export function CheckoutWizard({
       cartLines,
       fulfilment:
         isDelivery && quote
-          ? { fulfilmentType: "DELIVERY", address, expectedTotalCents: quote.totalCents }
+          ? { fulfilmentType: "DELIVERY", address, location: pin ?? undefined, expectedTotalCents: quote.totalCents }
           : { fulfilmentType: "PICKUP" },
       customer: { customerName: name, customerPhone: phone, customerEmail: email || undefined, notes: notes || undefined },
     });
@@ -316,27 +338,19 @@ export function CheckoutWizard({
 
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
-      {isDelivery && quote && (
+      {isDelivery && pin && (
         <div className="space-y-2">
           <p className="text-sm text-hg-ink">
-            Delivering to <strong>{quote.address}</strong>, about {quote.etaMinutes} minutes after we start. Is the pin
-            in the right place?
+            <strong>Drag the pin to your door</strong>, or tap the map.
           </p>
-          <iframe
-            title="Delivery location"
-            src={mapSrc(quote.lat, quote.lon)}
-            className="h-44 w-full rounded-lg border border-hg-brown/20"
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-          <a
-            className="text-sm font-medium text-hg-red underline"
-            href={`https://www.openstreetmap.org/?mlat=${quote.lat}&mlon=${quote.lon}#map=18/${quote.lat}/${quote.lon}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View on a bigger map
-          </a>
+          <DeliveryMap start={pin} onMove={handlePinMoved} />
+          <p className="text-sm text-hg-brown/70" aria-live="polite">
+            {quote
+              ? `Delivering to ${quote.address}, about ${quote.etaMinutes} minutes after we start.`
+              : quoting
+                ? "Checking the price for this spot…"
+                : ""}
+          </p>
         </div>
       )}
 

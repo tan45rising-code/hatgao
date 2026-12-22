@@ -96,6 +96,7 @@ import { normalizePhone } from "../../src/lib/phone.ts";
 import { validateDeliveryAddress } from "../../src/lib/delivery-address.ts";
 import { readWoltConfig } from "../../src/server/delivery/config.ts";
 import { createWoltRequest } from "../../src/server/delivery/wolt/client.ts";
+import { createWoltProvider } from "../../src/server/delivery/wolt/provider.ts";
 import { verifyWoltWebhook } from "../../src/server/delivery/wolt/webhook.ts";
 import { DeliveryError } from "../../src/server/delivery/types.ts";
 import { parseDeliveryRules } from "../../src/server/pricing/delivery-rules.ts";
@@ -1181,6 +1182,28 @@ test("a 5xx is retried, then succeeds", async () => {
 test("a timeout stays ambiguous even if a later attempt says no", async () => {
   const fetcher = fakeFetch([new Error("timeout"), json(400, { error_code: "X" })]);
   assert.equal((await failure(client(fetcher.impl)("POST", "/x", {}))).ambiguous, true);
+});
+
+test("a moved map pin is what Wolt is asked to deliver to", async () => {
+  const sent: Record<string, unknown>[] = [];
+  const at = { coordinates: { lat: 35.1, lon: 33.3 } };
+  const provider = createWoltProvider(async (_method, _path, body) => {
+    sent.push(body as Record<string, unknown>);
+    return {
+      id: "p1",
+      valid_until: "2026-12-22T12:00:00Z",
+      is_binding: true,
+      price: { amount: 700, currency: "EUR" },
+      delivery_distance_meters: 400,
+      pickup: { location: at },
+      dropoff: { location: { ...at, formatted_address: "Ledras 10" }, eta_minutes: 30 },
+    };
+  }, "venue");
+  const request = { address: { street: "Ledras 10", city: "Nicosia", postcode: "1011" }, prepMinutes: 20, foodValueCents: 2000 };
+  await provider.quote(request);
+  await provider.quote({ ...request, location: { lat: 35.2, lon: 33.4 } });
+  assert.equal("lat" in sent[0]!, false);
+  assert.deepEqual([sent[1]!.lat, sent[1]!.lon], [35.2, 33.4]);
 });
 
 section("Delivery: webhooks");

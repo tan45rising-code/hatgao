@@ -8,7 +8,7 @@ import type { DeliveryAddress } from "@/lib/delivery-address";
 import { prisma } from "@/server/db";
 import { getDeliveryProvider } from "@/server/delivery";
 import { customerMessageForDeliveryError } from "@/server/delivery/messages";
-import { DeliveryError, type ProviderQuote } from "@/server/delivery/types";
+import { DeliveryError, type Coordinates, type ProviderQuote } from "@/server/delivery/types";
 import { logger, err } from "@/server/logging/logger";
 import { DEFAULT_PEAK_WINDOWS, suggestedPrepMinutes } from "@/server/menu/availability";
 import { quoteDeliveryFee, straightLineMetres } from "@/server/pricing/delivery-fee";
@@ -21,6 +21,7 @@ export type DeliveryOrderQuote =
 
 export async function quoteDeliveryForOrder(input: {
   address: DeliveryAddress;
+  location?: Coordinates;
   foodTotalCents: number;
 }): Promise<DeliveryOrderQuote> {
   const provider = getDeliveryProvider();
@@ -36,7 +37,12 @@ export async function quoteDeliveryForOrder(input: {
 
   let quote: ProviderQuote;
   try {
-    quote = await provider.quote({ address: input.address, prepMinutes, foodValueCents: input.foodTotalCents });
+    quote = await provider.quote({
+      address: input.address,
+      location: input.location,
+      prepMinutes,
+      foodValueCents: input.foodTotalCents,
+    });
   } catch (caught) {
     logger.warn("Delivery quote failed", {
       code: caught instanceof DeliveryError ? caught.code : null,

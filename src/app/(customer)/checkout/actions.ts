@@ -30,11 +30,15 @@ const addressSchema = z.object({
   instructions: z.string().optional(),
 });
 
+/** The map pin. Only a position: the fee and distance limit are still worked out here. */
+const locationSchema = z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) });
+
 const fulfilmentSchema = z.discriminatedUnion("fulfilmentType", [
   z.object({ fulfilmentType: z.literal("PICKUP") }),
   z.object({
     fulfilmentType: z.literal("DELIVERY"),
     address: addressSchema,
+    location: locationSchema.optional(),
     expectedTotalCents: z.number().int().nonnegative(),
   }),
 ]);
@@ -148,11 +152,13 @@ export type DeliveryQuoteResult =
 export async function quoteDeliveryAction(
   cartLines: CartLineInput[],
   address: DeliveryAddress,
+  location?: { lat: number; lon: number },
 ): Promise<DeliveryQuoteResult> {
   const lines = z.array(cartLineSchema).safeParse(cartLines);
   const parsedAddress = addressSchema.safeParse(address);
+  const parsedLocation = locationSchema.optional().safeParse(location);
   if (!lines.success || lines.data.length === 0) return { ok: false, reason: "Your cart is empty." };
-  if (!parsedAddress.success) return { ok: false, reason: "Please check your address." };
+  if (!parsedAddress.success || !parsedLocation.success) return { ok: false, reason: "Please check your address." };
 
   const valid = validateDeliveryAddress(parsedAddress.data);
   if (!valid.ok) return { ok: false, reason: valid.reason };
@@ -161,7 +167,11 @@ export async function quoteDeliveryAction(
   const priced = priceOrder(lines.data, await loadPricingContext("DELIVERY"));
   if (!priced.ok) return { ok: false, reason: priced.errors[0]?.message ?? "Your order couldn't be priced." };
 
-  const result = await quoteDeliveryForOrder({ address: valid.address, foodTotalCents: priced.foodTotalCents });
+  const result = await quoteDeliveryForOrder({
+    address: valid.address,
+    location: parsedLocation.data,
+    foodTotalCents: priced.foodTotalCents,
+  });
   if (!result.ok) return { ok: false, reason: result.reason };
 
   return {

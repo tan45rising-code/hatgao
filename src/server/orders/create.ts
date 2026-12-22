@@ -16,6 +16,7 @@ import { vatFromGross } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
 import { isDeliveryOffered } from "@/server/delivery/availability";
 import { quoteDeliveryForOrder } from "@/server/delivery/quote-order";
+import type { Coordinates } from "@/server/delivery/types";
 import { DELIVERY_FEE_VAT_BPS } from "@/server/pricing/delivery-fee";
 import { prisma } from "@/server/db";
 import { getAvailability } from "@/server/menu/availability";
@@ -37,7 +38,12 @@ export type CreateOrderInput = {
   cartLines: CartLineInput[];
 } & (
   | { fulfilmentType: "PICKUP" }
-  | { fulfilmentType: "DELIVERY"; address: DeliveryAddress; expectedTotalCents: number }
+  | {
+      fulfilmentType: "DELIVERY";
+      address: DeliveryAddress;
+      location?: Coordinates;
+      expectedTotalCents: number;
+    }
 );
 
 export type CreateOrderResult =
@@ -73,6 +79,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
     const delivery = await quoteDeliveryForOrder({
       address: address.address,
+      location: input.location,
       foodTotalCents: priced.foodTotalCents,
     });
     if (!delivery.ok) return { ok: false, reason: delivery.reason };

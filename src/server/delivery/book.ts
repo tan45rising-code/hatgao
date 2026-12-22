@@ -137,6 +137,11 @@ async function createWithFreshQuote(
         city: order.deliveryCity!,
         postcode: order.deliveryPostcode!,
       },
+      // The spot the customer confirmed at checkout, not a fresh guess from the address.
+      location:
+        order.deliveryLatitude != null && order.deliveryLongitude != null
+          ? { lat: order.deliveryLatitude, lon: order.deliveryLongitude }
+          : undefined,
       prepMinutes,
       foodValueCents,
     });

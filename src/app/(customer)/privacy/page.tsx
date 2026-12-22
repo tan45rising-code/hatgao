@@ -95,12 +95,12 @@ export default async function PrivacyPolicyPage() {
             <strong>Vercel and Neon</strong> — hosting the website and database that store your order.
           </li>
           <li>
-            <strong>Wolt</strong> — for delivery orders, your name, phone number, email if given, delivery address and
-            courier note, so a courier can bring you your order.
+            <strong>Wolt</strong> — for delivery orders, your name, phone number, email if given, delivery address, map
+            pin and courier note, so a courier can bring you your order.
           </li>
           <li>
-            <strong>OpenStreetMap</strong> — when you check a delivery address, your browser loads a map of that spot
-            from them.
+            <strong>OpenFreeMap</strong> — when you check a delivery address, your browser loads a map of that spot
+            from them (map data from OpenStreetMap).
           </li>
         </ul>
       </section>

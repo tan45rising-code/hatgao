@@ -122,11 +122,12 @@ Still outstanding before this can take a real customer's payment:
 **Phase 6 partly done** — job queue with retries, structured logging,
 Sentry, draft Privacy and Terms pages.
 
-**Phase 4 built (2026-12-22), branch `phase-4-delivery`, not deployed.**
-Code in `src/server/delivery`. Verified against Wolt STAGING and Stripe
-test mode: quote, book on Accept, capture, cancel on Reject, failure
-paths. **Not verified:** a real webhook from Wolt (needs a public URL;
-only self-signed test events so far).
+**Phase 4 deployed (2026-12-22)** to `order.hatgaocy.com`, still on Wolt
+STAGING and Stripe TEST keys. Code in `src/server/delivery`. Verified:
+quote, book on Accept, capture, cancel on Reject, failure paths, and real
+`order.received` webhooks from Wolt passing signature checks. **Not
+verified:** courier progress events (picked up, delivered) from Wolt.
+Vercel has all five `WOLT_*` values and the webhook is registered.
 
 To go live on an environment:
 1. Set all five `WOLT_*` variables (see `.env.example`).
@@ -142,6 +143,9 @@ Learned from staging:
   returns the same delivery, even with a new quote. Retries are safe.
 - Wolt has no endpoint to read a delivery's status. Webhooks only, plus
   the manual "Handed to courier" / "Mark delivered" buttons.
+- Wolt honours `lat`/`lon` sent with a quote. The customer's map pin
+  (MapLibre + OpenFreeMap, `delivery-map.tsx`) is saved on the order and
+  must be sent again when booking, or Wolt re-guesses from the address.
 - The menu seed already holds delivery pricing rules (free over €25,
   customer pays at most €4, refuse above €8 cost).
 
