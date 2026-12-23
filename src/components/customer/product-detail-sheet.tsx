@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { combineAllergens } from "@/lib/allergens";
 import { formatCents } from "@/lib/money";
 import { cn, mergeRefs } from "@/lib/utils";
@@ -398,33 +398,40 @@ export function ProductDetailSheet({
             );
           })}
 
-          <div className="mt-5 border-t border-hg-brown/10 pt-4 text-sm" aria-live="polite">
-            <h3 className="mb-1.5 font-semibold text-hg-ink">Allergens</h3>
-            {allergens ? (
-              <>
-                {allergens.contains.length > 0 && (
-                  <p className="text-hg-ink">
-                    <span className="font-semibold">Contains:</span> {allergens.contains.join(", ")}
+          {/* Closed until asked for. Keyed so it closes again on the next dish. */}
+          <details key={displayedProduct.id} className="group mt-5 border-t border-hg-brown/10 pt-4 text-sm">
+            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-hg-ink [&::-webkit-details-marker]:hidden">
+              Product info
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="mt-3" aria-live="polite">
+              <h3 className="mb-1.5 font-semibold text-hg-ink">Allergens</h3>
+              {allergens ? (
+                <>
+                  {allergens.contains.length > 0 && (
+                    <p className="text-hg-ink">
+                      <span className="font-semibold">Contains:</span> {allergens.contains.join(", ")}
+                    </p>
+                  )}
+                  {allergens.mayContain.length > 0 && (
+                    <p className="text-hg-brown/80">
+                      <span className="font-semibold">May contain:</span> {allergens.mayContain.join(", ")}
+                    </p>
+                  )}
+                  {allergens.contains.length === 0 && allergens.mayContain.length === 0 && (
+                    <p className="text-hg-ink">None of the 14 main allergens listed for this choice.</p>
+                  )}
+                  <p className="mt-1.5 text-xs text-hg-brown/60">
+                    Our kitchen handles many ingredients. If you have a food allergy, ask us before ordering.
                   </p>
-                )}
-                {allergens.mayContain.length > 0 && (
-                  <p className="text-hg-brown/80">
-                    <span className="font-semibold">May contain:</span> {allergens.mayContain.join(", ")}
-                  </p>
-                )}
-                {allergens.contains.length === 0 && allergens.mayContain.length === 0 && (
-                  <p className="text-hg-ink">None of the 14 main allergens listed for this choice.</p>
-                )}
-                <p className="mt-1.5 text-xs text-hg-brown/60">
-                  Our kitchen handles many ingredients. If you have a food allergy, ask us before ordering.
+                </>
+              ) : (
+                <p className="text-hg-brown/80">
+                  Allergen information isn&apos;t available for this dish yet. Please ask us before ordering.
                 </p>
-              </>
-            ) : (
-              <p className="text-hg-brown/80">
-                Allergen information isn&apos;t available for this dish yet. Please ask us before ordering.
-              </p>
-            )}
-          </div>
+              )}
+            </div>
+          </details>
 
           <div className="mt-5 border-t border-hg-brown/10 pt-4">
             <label htmlFor="notes" className="mb-1.5 block text-sm font-semibold text-hg-ink">
