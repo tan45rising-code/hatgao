@@ -114,5 +114,4 @@ export async function deleteCategoryAction(id: string): Promise<void> {
 
   revalidatePath("/admin/menu");
   revalidatePublicMenu();
-  redirect("/admin/menu");
 }

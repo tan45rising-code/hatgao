@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
+  // Going back to a tab seen in the last 30 seconds is instant. Saving
+  // anything clears this (revalidatePath), and the kitchen board refetches as
+  // soon as it opens.
+  experimental: { staleTimes: { dynamic: 30 } },
   // Keep this file boring on purpose. Add config only when a real
   // requirement forces it (image domains, redirects, etc.) — see
   // docs/ARCHITECTURE.md for the reasoning behind minimal config.

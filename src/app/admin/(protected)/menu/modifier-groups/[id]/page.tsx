@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/server/db";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,11 +60,10 @@ export default async function EditModifierGroupPage({
                     </Badge>
                   </button>
                 </form>
-                <form action={deleteModifierAction.bind(null, group.id, modifier.id)}>
-                  <Button type="submit" variant="destructive" size="sm">
-                    Delete
-                  </Button>
-                </form>
+                <ConfirmDelete
+                  action={deleteModifierAction.bind(null, group.id, modifier.id)}
+                  label={`Delete ${modifier.name}`}
+                />
               </li>
             ))}
           </List>

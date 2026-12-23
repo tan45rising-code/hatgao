@@ -1,7 +1,8 @@
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/server/db";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { List } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -20,9 +21,9 @@ function statusOf(product: { isAvailable: boolean; availableAgainAt: Date | null
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; confirm?: string }>;
+  searchParams: Promise<{ category?: string }>;
 }) {
-  const { category, confirm } = await searchParams;
+  const { category } = await searchParams;
 
   // STAFF can reach this page (middleware.ts) to view products and change
   // availability status — everything else here (create, edit, delete) is
@@ -96,19 +97,7 @@ export default async function ProductsPage({
                   the select — see status-select.tsx. */}
               <StatusSelect key={`${product.id}-${statusOf(product)}`} defaultValue={statusOf(product)} />
             </form>
-            {!isOwner ? null : confirm === product.id ? (
-              <div className="ml-auto flex items-center gap-2">
-                <span className="text-sm font-medium">Delete?</span>
-                <form action={deleteProductAction.bind(null, product.id, category ?? null)}>
-                  <Button type="submit" size="sm">
-                    Confirm
-                  </Button>
-                </form>
-                <Link href="/admin/menu/products" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                  Cancel
-                </Link>
-              </div>
-            ) : (
+            {isOwner && (
               <div className="ml-auto flex items-center gap-2">
                 <Link
                   href={`/admin/menu/products/${product.id}${category ? `?category=${category}` : ""}`}
@@ -116,13 +105,9 @@ export default async function ProductsPage({
                 >
                   Edit
                 </Link>
-                <Link
-                  href={`/admin/menu/products?confirm=${product.id}${category ? `&category=${category}` : ""}`}
-                  className={buttonVariants({ variant: "destructive", size: "sm" })}
-                  aria-label={`Delete ${product.name}`}
-                >
+                <ConfirmDelete action={deleteProductAction.bind(null, product.id)} label={`Delete ${product.name}`}>
                   <Trash2 className="h-4 w-4" />
-                </Link>
+                </ConfirmDelete>
               </div>
             )}
           </li>

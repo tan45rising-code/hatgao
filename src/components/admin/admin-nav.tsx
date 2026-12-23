@@ -6,7 +6,7 @@
  * the rest is OWNER territory, enforced by middleware.ts.
  */
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StaffRole } from "@prisma/client";
 import Link from "next/link";
@@ -21,6 +21,7 @@ import {
   Settings,
   UtensilsCrossed,
 } from "lucide-react";
+import { useNavPending } from "./nav-pending";
 import { cn } from "@/lib/utils";
 
 const ORDERS = { href: "/admin/orders", label: "Orders", icon: ClipboardList };
@@ -48,7 +49,16 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
   const tabs = role === "OWNER" ? [ORDERS, PRODUCTS, HISTORY] : links;
   const more = links.filter((link) => !tabs.includes(link));
   const [moreOpen, setMoreOpen] = useState(false);
+  // The tapped tab lights up at once, without waiting for its page.
+  const { tapped, setTapped } = useNavPending();
+  const current = tapped ?? pathname;
   useEffect(() => setMoreOpen(false), [pathname]);
+  const tap = (href: string) => (event: MouseEvent) => {
+    // A modified click opens another tab; this one isn't going anywhere.
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    setTapped(href);
+    setMoreOpen(false);
+  };
 
   const brand = (
     <span className="text-lg font-bold tracking-tight">
@@ -59,9 +69,10 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
     <Link
       key={href}
       href={href}
+      onClick={tap(href)}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-        isActive(pathname, href) ? "bg-red-50 text-hg-red" : "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+        isActive(current, href) ? "bg-red-50 text-hg-red" : "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
       )}
     >
       <Icon className="h-5 w-5" />
@@ -69,7 +80,10 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
     </Link>
   );
   const tabClass = (active: boolean) =>
-    cn("flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium", active ? "text-hg-red" : "text-stone-500");
+    cn(
+      "flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium transition-[color,transform] active:scale-95",
+      active ? "text-hg-red" : "text-stone-500",
+    );
 
   return (
     <>
@@ -90,10 +104,10 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
       </header>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {moreOpen && <nav className="space-y-1 border-b border-stone-200 p-3">{more.map(sideLink)}</nav>}
+        {moreOpen && <nav className="admin-sheet space-y-1 border-b border-stone-200 p-3">{more.map(sideLink)}</nav>}
         <nav className="flex">
           {tabs.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} className={tabClass(!moreOpen && isActive(pathname, href))}>
+            <Link key={href} href={href} onClick={tap(href)} className={tabClass(!moreOpen && isActive(current, href))}>
               <Icon className="h-5 w-5" />
               {label}
             </Link>
@@ -103,7 +117,7 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
               type="button"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((open) => !open)}
-              className={tabClass(moreOpen || more.some((link) => isActive(pathname, link.href)))}
+              className={tabClass(moreOpen || more.some((link) => isActive(current, link.href)))}
             >
               <MoreHorizontal className="h-5 w-5" />
               More

@@ -1,19 +1,14 @@
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import Link from "next/link";
 import { prisma } from "@/server/db";
-import { buttonVariants, Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { List } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Plus } from "lucide-react";
 import { deleteGroupAction } from "./actions";
 
-export default async function ModifierGroupsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ confirm?: string }>;
-}) {
-  const { confirm } = await searchParams;
-
+export default async function ModifierGroupsPage() {
   const groups = await prisma.modifierGroup.findMany({
     where: { deletedAt: null },
     orderBy: { sortOrder: "asc" },
@@ -44,31 +39,12 @@ export default async function ModifierGroupsPage({
               </p>
             </div>
             <Badge variant={group.isActive ? "success" : "neutral"}>{group.isActive ? "Active" : "Inactive"}</Badge>
-            {confirm === group.id ? (
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Delete?</span>
-                <form action={deleteGroupAction.bind(null, group.id)}>
-                  <Button type="submit" size="sm">
-                    Confirm
-                  </Button>
-                </form>
-                <Link href="/admin/menu/modifier-groups" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                  Cancel
-                </Link>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link href={`/admin/menu/modifier-groups/${group.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                  Edit
-                </Link>
-                <Link
-                  href={`/admin/menu/modifier-groups?confirm=${group.id}`}
-                  className={buttonVariants({ variant: "destructive", size: "sm" })}
-                >
-                  Delete
-                </Link>
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <Link href={`/admin/menu/modifier-groups/${group.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                Edit
+              </Link>
+              <ConfirmDelete action={deleteGroupAction.bind(null, group.id)} label={`Delete ${group.name}`} />
+            </div>
           </li>
         ))}
       </List>

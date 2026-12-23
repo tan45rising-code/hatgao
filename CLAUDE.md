@@ -253,6 +253,16 @@ no prep-time extension; Wolt logo not yet received.
     happens on first property access, which only ever occurs inside an
     actual request handler.
 
+11. **No `loading.tsx` under `src/app/admin`.** With those files in place, a
+    server action that only revalidated (delete, for one) never updated the
+    screen in a production build. Tab placeholders come from
+    `components/admin/nav-pending.tsx` instead. Admin deletes also must not
+    `redirect`, or the page jumps to the top.
+
+12. **Database and functions are both in Frankfurt** (Neon `eu-central-1`,
+    Vercel `fra1` in `vercel.json`) since 2026-12-23. The old US database is
+    a backup: don't write to it.
+
 ## Non-negotiable business rules
 
 These come from the signed Wolt Drive agreement. Breaking them is a

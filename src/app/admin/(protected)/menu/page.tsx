@@ -1,3 +1,4 @@
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import Link from "next/link";
 import { prisma } from "@/server/db";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,9 +14,9 @@ import { createCategoryAction, updateCategoryAction, deleteCategoryAction } from
 export default async function CategoriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string; confirm?: string; error?: string }>;
+  searchParams: Promise<{ edit?: string; error?: string }>;
 }) {
-  const { edit, confirm, error } = await searchParams;
+  const { edit, error } = await searchParams;
 
   const categories = await prisma.category.findMany({
     where: { deletedAt: null },
@@ -99,28 +100,12 @@ export default async function CategoriesPage({
               <p className="text-sm text-stone-500">{category._count.products} products</p>
             </div>
             <Badge variant={category.isActive ? "success" : "neutral"}>{category.isActive ? "Active" : "Inactive"}</Badge>
-            {confirm === category.id ? (
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Delete?</span>
-                <form action={deleteCategoryAction.bind(null, category.id)}>
-                  <Button type="submit" size="sm">
-                    Confirm
-                  </Button>
-                </form>
-                <Link href="/admin/menu" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                  Cancel
-                </Link>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link href={`/admin/menu?edit=${category.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-                  Edit
-                </Link>
-                <Link href={`/admin/menu?confirm=${category.id}`} className={buttonVariants({ variant: "destructive", size: "sm" })}>
-                  Delete
-                </Link>
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <Link href={`/admin/menu?edit=${category.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                Edit
+              </Link>
+              <ConfirmDelete action={deleteCategoryAction.bind(null, category.id)} label={`Delete ${category.name}`} />
+            </div>
           </li>
         ))}
       </List>

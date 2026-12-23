@@ -116,10 +116,13 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
   }, [soundArmed, hasNewOrders]);
 
   useEffect(() => {
-    const timer = setInterval(async () => {
+    const poll = async () => {
       const result = await pollActiveOrdersAction();
       setOrders(result.orders);
-    }, POLL_INTERVAL_MS);
+    };
+    // At once as well: the page may come from the browser's 30-second cache.
+    void poll();
+    const timer = setInterval(poll, POLL_INTERVAL_MS);
     return () => clearInterval(timer);
   }, []);
 

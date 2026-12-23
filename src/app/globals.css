@@ -57,3 +57,19 @@ body {
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
+/* Admin page changes: each new page (or its loading placeholder) eases in. */
+@keyframes admin-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-page > * {
+    animation: admin-in 180ms ease-out;
+  }
+  .admin-sheet {
+    animation: admin-in 160ms ease-out;
+  }
+}

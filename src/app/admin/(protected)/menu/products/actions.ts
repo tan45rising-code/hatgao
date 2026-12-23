@@ -266,11 +266,8 @@ export async function updateProductAction(id: string, category: string | null, f
   redirect(productsListPath(category));
 }
 
-/** `category` is the list page's current filter (bound in from the page,
- * not form input — see the form in products/page.tsx) so deleting a
- * product from a filtered view redirects back to that same filter instead
- * of silently dropping it back to "all categories". */
-export async function deleteProductAction(id: string, category: string | null): Promise<void> {
+/** No redirect: that would scroll the list back to the top. */
+export async function deleteProductAction(id: string): Promise<void> {
   const session = await requireOwnerRole();
   const product = await prisma.product.update({
     where: { id },
@@ -287,7 +284,6 @@ export async function deleteProductAction(id: string, category: string | null): 
 
   revalidatePath("/admin/menu/products");
   revalidatePublicMenu();
-  redirect(productsListPath(category));
 }
 
 export type AvailabilityStatus = "available" | "unavailable" | "sold_out_today";

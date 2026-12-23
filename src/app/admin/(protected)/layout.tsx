@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { auth, signOut } from "@/auth";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { NavPendingProvider, PendingPage } from "@/components/admin/nav-pending";
 
 /**
  * Shell for every authenticated admin page. Deliberately NOT at
@@ -31,12 +32,14 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   );
 
   return (
-    <>
+    <NavPendingProvider>
       <AdminNav role={session.user.role} name={session.user.name ?? "Staff"} signOut={signOutButton} />
       {/* Clear of the sidebar on large screens and of the bottom tabs on small ones. */}
       <main className="px-4 pb-28 pt-5 sm:px-6 lg:ml-60 lg:px-10 lg:pb-12 lg:pt-8">
-        <div className="mx-auto max-w-5xl">{children}</div>
+        <div className="mx-auto max-w-5xl">
+          <PendingPage>{children}</PendingPage>
+        </div>
       </main>
-    </>
+    </NavPendingProvider>
   );
 }

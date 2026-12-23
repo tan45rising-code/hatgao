@@ -131,7 +131,6 @@ export async function deleteGroupAction(id: string): Promise<void> {
 
   revalidatePath("/admin/menu/modifier-groups");
   revalidatePublicMenu();
-  redirect("/admin/menu/modifier-groups");
 }
 
 export async function createModifierAction(groupId: string, formData: FormData): Promise<void> {
@@ -189,7 +188,6 @@ export async function deleteModifierAction(groupId: string, modifierId: string):
 
   revalidatePath(`/admin/menu/modifier-groups/${groupId}`);
   revalidatePublicMenu();
-  redirect(`/admin/menu/modifier-groups/${groupId}`);
 }
 
 export async function toggleModifierAvailabilityAction(groupId: string, modifierId: string): Promise<void> {
