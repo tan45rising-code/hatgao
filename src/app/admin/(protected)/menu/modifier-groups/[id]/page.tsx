@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Card, List } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { formatCents } from "@/lib/money";
 import { GroupForm } from "../group-form";
 import {
@@ -34,79 +35,61 @@ export default async function EditModifierGroupPage({
   return (
     <div className="max-w-2xl space-y-8">
       <div>
-        <h1 className="mb-6 text-lg font-semibold text-neutral-900">Edit {group.name}</h1>
+        <PageHeader title={`Edit ${group.name}`} back={{ href: "/admin/menu/modifier-groups", label: "Modifier groups" }} />
         <GroupForm action={updateGroupAction.bind(null, group.id)} group={group} error={error} />
       </div>
 
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-neutral-900">Modifiers</h2>
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold">Options</h2>
         {group.modifiers.length > 0 && (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Extra cost</TableHead>
-                <TableHead>Default</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {group.modifiers.map((modifier) => (
-                <TableRow key={modifier.id}>
-                  <TableCell className="font-medium">{modifier.name}</TableCell>
-                  <TableCell className="text-neutral-700">
-                    {modifier.priceDeltaCents === 0 ? "Free" : formatCents(modifier.priceDeltaCents)}
-                  </TableCell>
-                  <TableCell className="text-neutral-700">{modifier.isDefault ? "Yes" : "—"}</TableCell>
-                  <TableCell>
-                    <form action={toggleModifierAvailabilityAction.bind(null, group.id, modifier.id)}>
-                      <button type="submit" className="cursor-pointer">
-                        <Badge variant={modifier.isAvailable ? "success" : "neutral"}>
-                          {modifier.isAvailable ? "Available" : "Unavailable"}
-                        </Badge>
-                      </button>
-                    </form>
-                  </TableCell>
-                  <TableCell>
-                    <form action={deleteModifierAction.bind(null, group.id, modifier.id)}>
-                      <Button type="submit" variant="destructive" size="sm">
-                        Delete
-                      </Button>
-                    </form>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <List>
+            {group.modifiers.map((modifier) => (
+              <li key={modifier.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{modifier.name}</p>
+                  <p className="text-sm text-stone-500">
+                    {modifier.priceDeltaCents === 0 ? "No extra cost" : formatCents(modifier.priceDeltaCents)}
+                    {modifier.isDefault && " · selected by default"}
+                  </p>
+                </div>
+                <form action={toggleModifierAvailabilityAction.bind(null, group.id, modifier.id)}>
+                  <button type="submit" className="cursor-pointer py-2" title="Tap to change">
+                    <Badge variant={modifier.isAvailable ? "success" : "neutral"}>
+                      {modifier.isAvailable ? "Available" : "Unavailable"}
+                    </Badge>
+                  </button>
+                </form>
+                <form action={deleteModifierAction.bind(null, group.id, modifier.id)}>
+                  <Button type="submit" variant="destructive" size="sm">
+                    Delete
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </List>
         )}
 
-        <div className="mt-4 rounded-md border border-neutral-200 bg-white p-4">
-          <p className="mb-3 text-sm font-semibold text-neutral-900">Add a modifier</p>
-          <form
-            action={createModifierAction.bind(null, group.id)}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto]"
-          >
+        <Card>
+          <p className="mb-3 font-semibold">Add an option</p>
+          <form action={createModifierAction.bind(null, group.id)} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="modifierName">Name</Label>
               <Input id="modifierName" name="name" required placeholder="Duck" />
             </div>
             <div>
-              <Label htmlFor="priceDelta">Extra cost (€, leave as 0 if free)</Label>
-              <Input id="priceDelta" name="priceDelta" placeholder="0" className="w-40" />
+              <Label htmlFor="priceDelta">Extra cost (€, 0 if free)</Label>
+              <Input id="priceDelta" name="priceDelta" inputMode="decimal" placeholder="0" />
             </div>
-            <div className="flex flex-col justify-end gap-2 pb-0.5">
-              <label className="flex items-center gap-2 text-sm text-neutral-800">
-                <Checkbox name="isDefault" />
-                Selected by default
-              </label>
-            </div>
-            <div className="sm:col-span-3">
-              <Button type="submit">Add modifier</Button>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <Checkbox name="isDefault" />
+              Selected by default
+            </label>
+            <div className="sm:col-span-2">
+              <Button type="submit">Add option</Button>
             </div>
           </form>
-        </div>
-      </div>
+        </Card>
+      </section>
     </div>
   );
 }

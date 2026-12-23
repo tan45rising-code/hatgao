@@ -2,6 +2,11 @@ import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import { listPastOrders } from "@/server/orders/history";
 import { getSettings } from "@/server/settings/get-settings";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, List } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
@@ -15,36 +20,32 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   });
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="mb-4 text-lg font-semibold text-neutral-900">Past orders</h1>
+    <div className="max-w-3xl">
+      <PageHeader title="Past orders" description="Open an order to see it or refund it." />
       <form className="mb-4 flex gap-2">
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="Order number, name or phone"
-          className="w-full rounded border border-neutral-300 px-3 py-2 text-base text-neutral-900"
-        />
-        <button type="submit" className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white">
-          Search
-        </button>
+        <Input name="q" defaultValue={q} placeholder="Order number, name or phone" aria-label="Search orders" />
+        <Button type="submit">Search</Button>
       </form>
 
       {orders.length === 0 ? (
-        <p className="text-sm text-neutral-500">No orders found.</p>
+        <Card className="text-center text-sm text-stone-500">No orders found.</Card>
       ) : (
-        <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
+        <List>
           {orders.map((order) => (
             <li key={order.id}>
-              <Link href={`/admin/history/${order.id}`} className="flex justify-between gap-3 px-4 py-3 hover:bg-neutral-50">
-                <span>
-                  <span className="font-semibold text-neutral-900">{order.orderNumber}</span>{" "}
-                  <span className="text-neutral-700">{order.customerName}</span>
-                  <span className="block text-sm text-neutral-500">
-                    {when.format(order.createdAt)} · {order.status.replaceAll("_", " ").toLowerCase()}
+              <Link href={`/admin/history/${order.id}`} className="flex justify-between gap-3 px-4 py-3 hover:bg-stone-50">
+                <span className="min-w-0">
+                  <span className="font-semibold">{order.orderNumber}</span>{" "}
+                  <span className="text-stone-700">{order.customerName}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-stone-500">
+                    {when.format(order.createdAt)}
+                    <Badge variant={order.status === "COMPLETED" ? "success" : "neutral"}>
+                      {order.status.replaceAll("_", " ").toLowerCase()}
+                    </Badge>
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="font-medium text-neutral-900">{formatCents(order.totalCents)}</span>
+                  <span className="font-semibold">{formatCents(order.totalCents)}</span>
                   {!!order.payment?.amountRefundedCents && (
                     <span className="block text-sm text-red-700">
                       refunded {formatCents(order.payment.amountRefundedCents)}
@@ -54,9 +55,9 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
               </Link>
             </li>
           ))}
-        </ul>
+        </List>
       )}
-      {orders.length === 50 && <p className="mt-2 text-sm text-neutral-500">Newest 50 shown. Search for older ones.</p>}
+      {orders.length === 50 && <p className="mt-2 text-sm text-stone-500">Newest 50 shown. Search for older ones.</p>}
     </div>
   );
 }

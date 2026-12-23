@@ -128,6 +128,13 @@ truth. Dashboard refunds sync only if the Stripe webhook endpoint also
 sends `charge.refunded`, `charge.refund.updated` and `refund.failed`.
 Refunding does not cancel the order or courier. No refund email.
 
+**Admin redesign (2026-12-23)** — sidebar on desktop, bottom tabs on
+phones; shared pieces in `src/components/ui`. Forms that save use
+`components/admin/action-form.tsx` and return a message instead of throwing.
+A 00:00 closing time means midnight; closing later than that isn't supported.
+The legal trader is Thi Yen Nguyen, sole trader, VAT CY01344367V (no company
+name); order records are kept 7 years, and nothing deletes them yet.
+
 **Allergens live (2026-12-23)** — Tan checked every ingredient; the data is
 in `docs/allergens/checked-2026-12-23.json`. A dish shows allergens only while
 `allergensVerified`; adding an option or option group clears it. Owner edits

@@ -35,7 +35,7 @@ const STATUS_OPTIONS: { value: AvailabilityStatus; label: string }[] = [
 ];
 
 const STATUS_STYLES: Record<AvailabilityStatus, string> = {
-  available: "border-green-300 bg-green-50 text-green-900",
+  available: "border-emerald-200 bg-emerald-50 text-emerald-800",
   sold_out_today: "border-red-300 bg-red-50 text-red-900",
   unavailable: "border-red-300 bg-red-50 text-red-900",
 };
@@ -54,7 +54,7 @@ export function StatusSelect({ defaultValue }: { defaultValue: AvailabilityStatu
       defaultValue={defaultValue}
       onChange={handleChange}
       className={cn(
-        "rounded-md border px-2 py-1.5 text-xs font-semibold focus:outline-none",
+        "min-h-9 cursor-pointer rounded-lg border px-2 py-1.5 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-red-100 sm:text-sm",
         STATUS_STYLES[color],
       )}
     >

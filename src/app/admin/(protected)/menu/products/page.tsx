@@ -3,7 +3,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/server/db";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { List } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { ImageOff, Plus, Trash2 } from "lucide-react";
 import { CategoryFilter } from "@/components/admin/category-filter";
 import { StatusSelect } from "@/components/admin/status-select";
 import { formatCents } from "@/lib/money";
@@ -52,112 +54,80 @@ export default async function ProductsPage({
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-neutral-900">Products</h1>
-        {isOwner && (
-          <Link href="/admin/menu/products/new" className={buttonVariants({})}>
-            New product
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title="Products"
+        description={`${products.length} item${products.length === 1 ? "" : "s"}`}
+        action={
+          isOwner && (
+            <Link href="/admin/menu/products/new" className={buttonVariants({})}>
+              <Plus className="h-4 w-4" />
+              New product
+            </Link>
+          )
+        }
+      />
 
-      <div className="mb-4">
-        <CategoryFilter categories={categories} current={category} />
-      </div>
+      <CategoryFilter categories={categories} current={category} />
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead />
-            <TableHead>#</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Price</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {products.map((product) => (
-            <TableRow key={product.id}>
-              <TableCell>
-                {product.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- remote Blob URL
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    className="h-10 w-10 rounded-md border border-neutral-200 object-cover"
-                  />
-                ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md border border-dashed border-neutral-300 text-[10px] text-neutral-400">
-                    No photo
-                  </div>
-                )}
-              </TableCell>
-              <TableCell className="text-neutral-600">{product.menuNumber ?? "—"}</TableCell>
-              <TableCell className="font-medium">
+      <List>
+        {products.map((product) => (
+          <li key={product.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            {product.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- remote Blob URL
+              <img src={product.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+            ) : (
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-400">
+                <ImageOff className="h-5 w-5" aria-label="No photo" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="font-semibold">
+                {product.menuNumber !== null && <span className="mr-1.5 text-hg-red">#{product.menuNumber}</span>}
                 {product.name}
-                {product.containsAlcohol && (
-                  <Badge variant="warning" className="ml-2">
-                    Alcohol
-                  </Badge>
-                )}
-                {!product.isActive && (
-                  <Badge variant="neutral" className="ml-2">
-                    Off-menu
-                  </Badge>
-                )}
-              </TableCell>
-              <TableCell className="text-neutral-700">{product.category.name}</TableCell>
-              <TableCell>{formatCents(product.priceCents)}</TableCell>
-              <TableCell>
-                <form action={updateAvailabilityStatusAction.bind(null, product.id)}>
-                  {/* Keyed by product + current status: when the server sends a
-                      genuinely new status (after this select's own auto-submit
-                      revalidates the page), React remounts a fresh instance
-                      instead of trying to resync stale local state — see the
-                      comment in status-select.tsx for why that's the robust
-                      choice here, not just a preference. */}
-                  <StatusSelect key={`${product.id}-${statusOf(product)}`} defaultValue={statusOf(product)} />
+              </p>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-stone-500">
+                {product.category.name} · {formatCents(product.priceCents)}
+                {product.containsAlcohol && <Badge variant="warning">Alcohol</Badge>}
+                {!product.isActive && <Badge>Off-menu</Badge>}
+              </p>
+            </div>
+            <form action={updateAvailabilityStatusAction.bind(null, product.id)}>
+              {/* Keyed by product + status so a new status from the server remounts
+                  the select — see status-select.tsx. */}
+              <StatusSelect key={`${product.id}-${statusOf(product)}`} defaultValue={statusOf(product)} />
+            </form>
+            {!isOwner ? null : confirm === product.id ? (
+              <div className="ml-auto flex items-center gap-2">
+                <span className="text-sm font-medium">Delete?</span>
+                <form action={deleteProductAction.bind(null, product.id, category ?? null)}>
+                  <Button type="submit" size="sm">
+                    Confirm
+                  </Button>
                 </form>
-              </TableCell>
-              <TableCell>
-                {!isOwner ? null : confirm === product.id ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-neutral-700">Delete?</span>
-                    <form action={deleteProductAction.bind(null, product.id, category ?? null)}>
-                      <Button type="submit" variant="destructive" size="sm">
-                        Confirm
-                      </Button>
-                    </form>
-                    <Link
-                      href="/admin/menu/products"
-                      className={buttonVariants({ variant: "secondary", size: "sm" })}
-                    >
-                      Cancel
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/admin/menu/products/${product.id}${category ? `?category=${category}` : ""}`}
-                      className={buttonVariants({ variant: "secondary", size: "sm" })}
-                    >
-                      Edit
-                    </Link>
-                    <Link
-                      href={`/admin/menu/products?confirm=${product.id}${category ? `&category=${category}` : ""}`}
-                      className={buttonVariants({ variant: "destructive", size: "sm" })}
-                    >
-                      Delete
-                    </Link>
-                  </div>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+                <Link href="/admin/menu/products" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                  Cancel
+                </Link>
+              </div>
+            ) : (
+              <div className="ml-auto flex items-center gap-2">
+                <Link
+                  href={`/admin/menu/products/${product.id}${category ? `?category=${category}` : ""}`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
+                >
+                  Edit
+                </Link>
+                <Link
+                  href={`/admin/menu/products?confirm=${product.id}${category ? `&category=${category}` : ""}`}
+                  className={buttonVariants({ variant: "destructive", size: "sm" })}
+                  aria-label={`Delete ${product.name}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Link>
+              </div>
+            )}
+          </li>
+        ))}
+      </List>
     </div>
   );
 }

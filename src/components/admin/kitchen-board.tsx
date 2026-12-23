@@ -38,7 +38,12 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { ClipboardList, Volume2 } from "lucide-react";
 import { OrderCard } from "@/components/admin/order-card";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { acceptOrderAction, advanceOrderStatusAction, pollActiveOrdersAction, rejectOrderAction } from "@/app/admin/(protected)/orders/actions";
 import type { KitchenOrderSummary } from "@/server/orders/list-active";
 import type { OrderStatus } from "@/server/orders/state-machine";
@@ -150,24 +155,28 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
     <div>
       <audio ref={audioRef} src="/sounds/kitchen-alert.m4a" loop preload="auto" />
 
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-neutral-900">Orders</h1>
-        {!soundArmed && (
-          <button
-            onClick={armSound}
-            className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800"
-          >
-            Enable alert sound
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Orders"
+        description={orders.length === 0 ? undefined : `${orders.length} active`}
+        action={
+          !soundArmed && (
+            <Button onClick={armSound}>
+              <Volume2 className="h-4 w-4" />
+              Enable alert sound
+            </Button>
+          )
+        }
+      />
 
-      {error && <p className="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+      {error && <Alert className="mb-4">{error}</Alert>}
 
       {orders.length === 0 ? (
-        <p className="text-sm text-neutral-500">No active orders.</p>
+        <Card className="flex flex-col items-center gap-2 !py-16 text-stone-500">
+          <ClipboardList className="h-8 w-8 text-stone-300" />
+          <p className="text-sm font-medium">No active orders.</p>
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {orders.map((order) => (
             <OrderCard
               key={order.id}

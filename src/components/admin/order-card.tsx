@@ -71,37 +71,41 @@ export function OrderCard({
   const elapsedMinutes = Math.round((Date.now() - order.createdAt.getTime()) / 60_000);
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+    <div
+      className={`rounded-2xl border bg-white p-4 shadow-sm ${
+        order.status === "PLACED" ? "border-amber-400 ring-4 ring-amber-100" : "border-stone-200"
+      }`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-lg font-semibold text-neutral-900">{order.orderNumber}</span>
+            <span className="text-xl font-bold">{order.orderNumber}</span>
             <Badge variant={STATUS_BADGE_VARIANT[order.status] ?? "neutral"}>
               {STATUS_LABEL[order.status] ?? order.status}
             </Badge>
           </div>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-stone-600">
             {order.customerName} · {order.customerPhone}
           </p>
         </div>
-        <div className="text-right text-xs text-neutral-500">
+        <div className="text-right text-xs text-stone-500">
           <div>{elapsedMinutes <= 0 ? "just now" : `${elapsedMinutes} min ago`}</div>
-          <div className="font-medium text-neutral-900">{formatCents(order.totalCents)}</div>
+          <div className="text-base font-bold text-stone-900">{formatCents(order.totalCents)}</div>
         </div>
       </div>
 
-      <ul className="mt-3 space-y-1 text-sm text-neutral-800">
+      <ul className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-base">
         {order.items.map((item) => (
           <li key={item.id}>
-            <span className="font-medium">
+            <span className="font-semibold">
               {item.quantity}× {item.menuNumber ? `#${item.menuNumber} ` : ""}
               {item.nameSnapshot}
             </span>
             {item.modifiers.length > 0 && (
-              <span className="text-neutral-500"> — {item.modifiers.map((m) => m.name).join(", ")}</span>
+              <span className="text-stone-500"> — {item.modifiers.map((m) => m.name).join(", ")}</span>
             )}
             {item.notes && (
-              <div className="pl-4 text-xs italic text-neutral-500">&ldquo;{item.notes}&rdquo;</div>
+              <div className="pl-4 text-xs italic text-stone-500">&ldquo;{item.notes}&rdquo;</div>
             )}
           </li>
         ))}
@@ -109,7 +113,7 @@ export function OrderCard({
 
       {order.delivery && (
         <div
-          className={`mt-2 rounded px-2 py-1 text-xs ${
+          className={`mt-2 rounded-xl px-3 py-2 text-xs ${
             COURIER_DEAD.includes(order.delivery.status) ? "bg-red-100 text-red-900" : "bg-sky-50 text-sky-900"
           }`}
         >
@@ -140,16 +144,16 @@ export function OrderCard({
       )}
 
       {order.notes && (
-        <p className="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Note: {order.notes}</p>
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">Note: {order.notes}</p>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {order.status === "PLACED" && !showRejectForm && (
           <>
-            <Button size="sm" onClick={onAccept} disabled={busy}>
+            <Button variant="success" className="flex-1" onClick={onAccept} disabled={busy}>
               Accept
             </Button>
-            <Button size="sm" variant="destructive" onClick={() => setShowRejectForm(true)} disabled={busy}>
+            <Button variant="destructive" onClick={() => setShowRejectForm(true)} disabled={busy}>
               Reject
             </Button>
           </>
@@ -180,32 +184,32 @@ export function OrderCard({
         )}
 
         {order.status === "ACCEPTED" && (
-          <Button size="sm" onClick={() => onAdvance("PREPARING")} disabled={busy}>
+          <Button className="w-full" onClick={() => onAdvance("PREPARING")} disabled={busy}>
             Start preparing
           </Button>
         )}
         {order.status === "PREPARING" && (
-          <Button size="sm" onClick={() => onAdvance("READY")} disabled={busy}>
+          <Button className="w-full" onClick={() => onAdvance("READY")} disabled={busy}>
             Mark ready
           </Button>
         )}
         {order.status === "READY" && order.fulfilmentType === "DELIVERY" && (
-          <Button size="sm" onClick={() => onAdvance("OUT_FOR_DELIVERY")} disabled={busy}>
+          <Button className="w-full" onClick={() => onAdvance("OUT_FOR_DELIVERY")} disabled={busy}>
             Handed to courier
           </Button>
         )}
         {order.status === "OUT_FOR_DELIVERY" && (
-          <Button size="sm" variant="secondary" onClick={() => onAdvance("COMPLETED")} disabled={busy}>
+          <Button className="w-full" variant="secondary" onClick={() => onAdvance("COMPLETED")} disabled={busy}>
             Mark delivered
           </Button>
         )}
         {order.status === "READY" && order.fulfilmentType === "PICKUP" && (
-          <Button size="sm" onClick={() => onAdvance("AWAITING_PICKUP")} disabled={busy}>
+          <Button className="w-full" onClick={() => onAdvance("AWAITING_PICKUP")} disabled={busy}>
             Ready for pickup
           </Button>
         )}
         {order.status === "AWAITING_PICKUP" && (
-          <Button size="sm" onClick={() => onAdvance("COMPLETED")} disabled={busy}>
+          <Button className="w-full" onClick={() => onAdvance("COMPLETED")} disabled={busy}>
             Mark collected
           </Button>
         )}

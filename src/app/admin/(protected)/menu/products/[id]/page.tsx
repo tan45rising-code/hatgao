@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { prisma } from "@/server/db";
 import { ProductForm, PRODUCT_FORM_ERROR_MESSAGES } from "../product-form";
 import { updateProductAction } from "../actions";
@@ -24,13 +27,21 @@ export default async function EditProductPage({
 
   return (
     <div>
-      <h1 className="mb-2 text-lg font-semibold text-neutral-900">Edit {product.name}</h1>
-      <p className="mb-6 text-sm text-neutral-600">
-        Allergens: {product.allergensVerified ? "shown to customers" : "not checked, hidden from customers"} ·{" "}
-        <Link className="underline" href={`/admin/menu/products/${product.id}/allergens`}>
+      <PageHeader
+        title={`Edit ${product.name}`}
+        back={{ href: category ? `/admin/menu/products?category=${category}` : "/admin/menu/products", label: "Products" }}
+      />
+      <Card className="mb-4 flex max-w-2xl flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold">Allergens</p>
+          <p className="text-sm text-stone-500">
+            {product.allergensVerified ? "Shown to customers" : "Not checked, hidden from customers"}
+          </p>
+        </div>
+        <Link href={`/admin/menu/products/${product.id}/allergens`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
           Edit allergens
         </Link>
-      </p>
+      </Card>
       <ProductForm
         action={updateProductAction.bind(null, product.id, category ?? null)}
         categories={categories}

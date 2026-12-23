@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { prisma } from "@/server/db";
 import { ProductForm, PRODUCT_FORM_ERROR_MESSAGES } from "../product-form";
 import { createProductAction } from "../actions";
@@ -16,7 +17,7 @@ export default async function NewProductPage({
 
   return (
     <div>
-      <h1 className="mb-6 text-lg font-semibold text-neutral-900">New product</h1>
+      <PageHeader title="New product" back={{ href: "/admin/menu/products", label: "Products" }} />
       <ProductForm
         action={createProductAction}
         categories={categories}

@@ -67,18 +67,18 @@ export function ProductPhotoField({ currentImageUrl, productName, onBusyChange }
   }
 
   return (
-    <div className="rounded-md border border-neutral-200 bg-white p-4">
-      <p className="mb-3 text-sm font-semibold text-neutral-900">Photo</p>
+    <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+      <p className="mb-3 text-sm font-semibold text-stone-900">Photo</p>
       {previewUrl && (
         <div className="mb-3 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- remote Blob URL, not a local optimizable asset */}
           <img
             src={previewUrl}
             alt={productName}
-            className="h-20 w-20 rounded-md border border-neutral-200 object-cover"
+            className="h-20 w-20 rounded-md border border-stone-200 object-cover"
           />
           {currentImageUrl && (
-            <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <label className="flex items-center gap-2 text-sm text-stone-700">
               <Checkbox name="removePhoto" />
               Remove this photo
             </label>
@@ -91,11 +91,11 @@ export function ProductPhotoField({ currentImageUrl, productName, onBusyChange }
         type="file"
         accept="image/*"
         onChange={handleFileChange}
-        className="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-neutral-900 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800"
+        className="block w-full text-sm text-stone-700 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-900 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white hover:file:bg-stone-800"
       />
       {/* The only thing the surrounding form actually submits for the photo — see module doc comment. */}
       <input type="hidden" name="stagedImageUrl" value={stagedUrl} />
-      <p className="mt-1 text-xs text-neutral-500">
+      <p className="mt-1 text-xs text-stone-500">
         {status === "uploading"
           ? "Uploading…"
           : status === "uploaded"

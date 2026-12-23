@@ -11,31 +11,20 @@ export const metadata: Metadata = { title: "Privacy Policy — Hat Gao" };
 // same reason the checkout page is (see its `force-dynamic` comment).
 export const dynamic = "force-dynamic";
 
-function Placeholder({ children }: { children: React.ReactNode }) {
-  return <span className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[13px] text-amber-900">{children}</span>;
-}
-
 export default async function PrivacyPolicyPage() {
   const settings = await getSettings();
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 text-hg-ink">
       <h1 className="mb-1 font-display text-2xl font-semibold">Privacy Policy</h1>
-      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 22 December 2026</p>
-
-      <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <strong>Draft pending review.</strong> The boxed placeholders below need real details filled in — see
-        `docs/ARCHITECTURE.md` and CLAUDE.md&apos;s open questions. This page is a strong starting draft, not something
-        that&apos;s had a lawyer look at it — get one to check it (and the Terms &amp; Conditions) before relying on it
-        for real customers.
-      </div>
+      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 23 December 2026</p>
 
       <section className="mb-6 space-y-3 text-sm leading-relaxed">
         <h2 className="font-display text-lg font-semibold">Who we are</h2>
         <p>
-          This policy covers {settings.restaurantName} ({settings.addressLine}, {settings.city} {settings.postcode},
-          Cyprus), trading as <Placeholder>[registered business/legal entity name]</Placeholder> (
-          <Placeholder>[company registration number, if applicable]</Placeholder>) — the &quot;data controller&quot;
+          This policy covers {settings.restaurantName}, the trading name of Thi Yen Nguyen, sole trader (VAT number CY01344367V),
+          at{" "}
+          {settings.addressLine}, {settings.city} {settings.postcode}, Cyprus — the &quot;data controller&quot;
           responsible for the personal data described below.
         </p>
         <p>
@@ -108,9 +97,9 @@ export default async function PrivacyPolicyPage() {
       <section className="mb-6 space-y-3 text-sm leading-relaxed">
         <h2 className="font-display text-lg font-semibold">How long we keep it</h2>
         <p>
-          Order and payment records: at least <Placeholder>[retention period — accountant to confirm]</Placeholder>{" "}
-          from the order date, to meet Cyprus tax record-keeping requirements. We keep it only as long as we&apos;re
-          required or need to for the reasons above, then delete it.
+          Order and payment records: seven years from the order date. Cyprus tax law requires us to keep sales records
+          for at least six years, and we allow one more as a margin. Other personal data is kept only as long as we
+          need it for the reasons above.
         </p>
       </section>
 

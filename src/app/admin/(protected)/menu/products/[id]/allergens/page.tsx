@@ -1,7 +1,11 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { cardStyles } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
 import { ALLERGENS } from "@/lib/allergens";
 import { prisma } from "@/server/db";
 import { saveAllergensAction } from "./actions";
@@ -56,17 +60,15 @@ export default async function AllergensPage({
 
   return (
     <div>
-      <h1 className="mb-1 text-lg font-semibold text-neutral-900">Allergens: {product.name}</h1>
-      <p className="mb-4 text-sm text-neutral-600">
-        <Link className="underline" href={`/admin/menu/products/${product.id}`}>
-          Back to the dish
-        </Link>
-      </p>
-      {saved && <p className="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">Saved.</p>}
+      <PageHeader
+        title={`Allergens: ${product.name}`}
+        back={{ href: `/admin/menu/products/${product.id}`, label: "Back to the dish" }}
+      />
+      {saved && <Alert variant="success" className="mb-4">Saved.</Alert>}
       {sharedWith.length > 0 && (
-        <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <Alert variant="warning" className="mb-4">
           The option columns are shared. Changing them also changes: {sharedWith.join(", ")}.
-        </p>
+        </Alert>
       )}
 
       {/* Keyed so the boxes reset to what was saved, not to what was typed. */}
@@ -75,13 +77,13 @@ export default async function AllergensPage({
         action={saveAllergensAction.bind(null, product.id)}
         className="space-y-4"
       >
-        <div className="overflow-x-auto">
-          <table className="text-sm">
+        <div className={`${cardStyles} overflow-x-auto`}>
+          <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className="py-1 pr-4 text-left">Allergen</th>
+                <th className="sticky left-0 bg-white px-4 py-3 text-left">Allergen</th>
                 {columns.map((c) => (
-                  <th key={c.key} className="px-1 py-1 text-left">
+                  <th key={c.key} className="px-2 py-3 text-left">
                     {c.title}
                   </th>
                 ))}
@@ -89,20 +91,20 @@ export default async function AllergensPage({
             </thead>
             <tbody>
               {ALLERGENS.map(([code, label]) => (
-                <tr key={code}>
-                  <td className="py-1 pr-4">{label}</td>
+                <tr key={code} className="border-t border-stone-100">
+                  <td className="sticky left-0 bg-white px-4 py-1 font-medium">{label}</td>
                   {columns.map((c) => (
-                    <td key={c.key} className="px-1 py-1">
-                      <select
+                    <td key={c.key} className="px-2 py-1.5">
+                      <Select
                         name={`${c.key}:${code}`}
                         aria-label={`${label}, ${c.title}`}
                         defaultValue={c.entries.find((e) => e.allergen === code)?.presence ?? ""}
-                        className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-base"
+                        className="min-w-36"
                       >
                         <option value="">—</option>
                         <option value="CONTAINS">Contains</option>
                         <option value="MAY_CONTAIN">May contain</option>
-                      </select>
+                      </Select>
                     </td>
                   ))}
                 </tr>
@@ -111,8 +113,8 @@ export default async function AllergensPage({
           </table>
         </div>
 
-        <label className="flex items-start gap-2 text-sm text-neutral-800">
-          <input type="checkbox" name="verified" defaultChecked={product.allergensVerified} className="mt-0.5" />
+        <label className="flex items-start gap-3 text-sm font-medium">
+          <Checkbox name="verified" defaultChecked={product.allergensVerified} />
           I have checked this against the recipe and packets. Show it to customers.
         </label>
         <Button type="submit">Save allergens</Button>

@@ -12,15 +12,17 @@ export default async function LoginPage({
   const needsCode = step === "2fa";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 text-neutral-900">
-      <div className="w-full max-w-sm rounded-lg border border-neutral-200 bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-xl font-semibold text-neutral-900">Hat Gao — Staff Login</h1>
-        <p className="mb-6 text-sm text-neutral-600">
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
+        <h1 className="mb-1 text-2xl font-bold tracking-tight">
+          Hat Gao <span className="font-medium text-stone-400">Staff</span>
+        </h1>
+        <p className="mb-6 text-sm text-stone-600">
           {needsCode ? "Enter your authentication code to finish signing in." : "Sign in to the admin dashboard."}
         </p>
 
         {error && (
-          <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+          <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
             Invalid email or password, or this account is temporarily locked.
           </p>
         )}
@@ -53,7 +55,7 @@ export default async function LoginPage({
                 autoFocus
                 placeholder="6-digit code, or a recovery code"
               />
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-stone-500">
                 From your authenticator app, or one of your saved recovery codes.
               </p>
             </div>

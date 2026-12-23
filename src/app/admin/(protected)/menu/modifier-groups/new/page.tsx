@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { GroupForm } from "../group-form";
 import { createGroupAction } from "../actions";
 
@@ -9,7 +10,7 @@ export default async function NewModifierGroupPage({
   const { error } = await searchParams;
   return (
     <div>
-      <h1 className="mb-6 text-lg font-semibold text-neutral-900">New modifier group</h1>
+      <PageHeader title="New modifier group" back={{ href: "/admin/menu/modifier-groups", label: "Modifier groups" }} />
       <GroupForm action={createGroupAction} error={error} />
     </div>
   );

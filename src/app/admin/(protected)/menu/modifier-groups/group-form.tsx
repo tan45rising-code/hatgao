@@ -22,7 +22,7 @@ export function GroupForm({
   return (
     <form action={action} className="max-w-lg space-y-4">
       {error && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
           {ERROR_MESSAGES[error] ?? "Something went wrong."}
         </p>
       )}
@@ -30,7 +30,7 @@ export function GroupForm({
       <div>
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" required defaultValue={group?.name} placeholder="Choose your filling" />
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1 text-xs text-stone-500">
           What the customer sees, e.g. &quot;Choose your filling&quot; or &quot;Choose your size&quot;.
         </p>
       </div>
@@ -48,29 +48,29 @@ export function GroupForm({
           <Input id="maxSelect" name="maxSelect" type="number" min={0} defaultValue={group?.maxSelect ?? 1} />
         </div>
       </div>
-      <p className="-mt-2 text-xs text-neutral-500">
+      <p className="-mt-2 text-xs text-stone-500">
         E.g. &quot;choose exactly 1 spice level&quot; is min 1, max 1. &quot;Up to 3 extra
         toppings, all optional&quot; is min 0, max 3.
       </p>
-      <label className="flex items-center gap-2 text-sm text-neutral-800">
+      <label className="flex items-center gap-2 text-sm text-stone-800">
         <Checkbox name="isRequired" defaultChecked={group?.isRequired ?? true} />
         Required — customer must choose before adding to cart
       </label>
       {group && (
-        <label className="flex items-center gap-2 text-sm text-neutral-800">
+        <label className="flex items-center gap-2 text-sm text-stone-800">
           <Checkbox name="isActive" defaultChecked={group.isActive} />
           Active
         </label>
       )}
 
-      <details className="rounded-md border border-neutral-200 bg-neutral-50 p-4">
-        <summary className="cursor-pointer text-sm font-medium text-neutral-700">
+      <details className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
+        <summary className="cursor-pointer text-sm font-medium text-stone-700">
           Advanced (rarely needed)
         </summary>
         <div className="mt-3">
           <Label htmlFor="sortOrder">Display order</Label>
           <Input id="sortOrder" name="sortOrder" type="number" defaultValue={group?.sortOrder ?? 0} />
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-stone-500">
             Where this appears when a product has more than one modifier group — lower numbers
             show first.
           </p>

@@ -1,89 +1,83 @@
+import type { ReactNode } from "react";
 import { getSettings } from "@/server/settings/get-settings";
-import { formatCents } from "@/lib/money";
 import { readWoltConfig } from "@/server/delivery/config";
+import { ActionForm } from "@/components/admin/action-form";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import { updateSettingsAction } from "./actions";
+
+function Field({ label, hint, ...props }: { label: string; hint?: string } & React.ComponentProps<typeof Input>) {
+  return (
+    <div>
+      <Label htmlFor={props.name}>{label}</Label>
+      <Input id={props.name} {...props} />
+      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card className="space-y-4">
+      <h2 className="font-semibold">{title}</h2>
+      {children}
+    </Card>
+  );
+}
+
+function Toggle({ label, name, checked }: { label: string; name: string; checked: boolean }) {
+  return (
+    <label className="flex items-center gap-3 text-sm font-medium">
+      <Checkbox name={name} defaultChecked={checked} />
+      {label}
+    </label>
+  );
+}
 
 export default async function SettingsPage() {
   const settings = await getSettings();
+  const euros = (cents: number) => (cents / 100).toFixed(2);
 
   return (
-    <div className="max-w-md">
-      <h1 className="mb-4 text-lg font-semibold text-neutral-900">Service settings</h1>
-      <form action={updateSettingsAction} className="space-y-4">
-        <label className="flex items-center gap-2 text-sm text-neutral-900">
-          <input type="checkbox" name="pickupEnabled" defaultChecked={settings.pickupEnabled} />
-          Accepting pickup orders
-        </label>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-900">Minimum order for pickup</label>
-          <input
-            name="minOrderPickup"
-            defaultValue={(settings.minOrderPickupCents / 100).toFixed(2)}
-            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
-          />
-          <p className="mt-1 text-xs text-neutral-500">Currently {formatCents(settings.minOrderPickupCents)}</p>
+    <div className="max-w-3xl">
+      <PageHeader title="Service settings" description="What customers can order, and how long you quote." />
+      <ActionForm action={updateSettingsAction} submitLabel="Save settings" className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Section title="Pickup">
+            <Toggle label="Accepting pickup orders" name="pickupEnabled" checked={settings.pickupEnabled} />
+            <Field label="Minimum order (€)" name="minOrderPickup" inputMode="decimal" defaultValue={euros(settings.minOrderPickupCents)} />
+          </Section>
+          <Section title="Delivery (Wolt)">
+            <Toggle label="Accepting delivery orders" name="deliveryEnabled" checked={settings.deliveryEnabled} />
+            {!readWoltConfig() && (
+              <Alert variant="warning">Wolt isn&apos;t set up on this server, so customers only see collection.</Alert>
+            )}
+            <Field label="Minimum order (€)" name="minOrderDelivery" inputMode="decimal" defaultValue={euros(settings.minOrderDeliveryCents)} />
+          </Section>
         </div>
-
-        <label className="flex items-center gap-2 text-sm text-neutral-900">
-          <input type="checkbox" name="deliveryEnabled" defaultChecked={settings.deliveryEnabled} />
-          Accepting delivery orders (Wolt)
-        </label>
-        {!readWoltConfig() && (
-          <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
-            Wolt isn&apos;t set up on this server, so customers only see collection.
-          </p>
-        )}
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-900">Minimum order for delivery</label>
-          <input
-            name="minOrderDelivery"
-            defaultValue={(settings.minOrderDeliveryCents / 100).toFixed(2)}
-            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-900">Large order warning (items)</label>
-          <input
-            type="number"
-            name="largeOrderItemThreshold"
-            defaultValue={settings.largeOrderItemThreshold}
-            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-900">Default prep time (minutes)</label>
-          <input
-            type="number"
-            name="defaultPrepMinutes"
-            defaultValue={settings.defaultPrepMinutes}
-            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-900">Peak prep time (minutes)</label>
-          <input
-            type="number"
-            name="peakPrepMinutes"
-            defaultValue={settings.peakPrepMinutes}
-            className="rounded border border-neutral-300 px-2 py-1.5 text-sm"
-          />
-          <p className="mt-1 text-xs text-neutral-500">
-            Used for lunch (12:00–14:30) and dinner (18:30–21:30) automatically.
-          </p>
-        </div>
-
-        <button
-          type="submit"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
-        >
-          Save settings
-        </button>
-      </form>
+        <Section title="Kitchen">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Prep time (minutes)" name="defaultPrepMinutes" type="number" defaultValue={settings.defaultPrepMinutes} />
+            <Field
+              label="Peak prep time (minutes)"
+              name="peakPrepMinutes"
+              type="number"
+              defaultValue={settings.peakPrepMinutes}
+              hint="Used 12:00–14:30 and 18:30–21:30."
+            />
+            <Field
+              label="Large order warning (items)"
+              name="largeOrderItemThreshold"
+              type="number"
+              defaultValue={settings.largeOrderItemThreshold}
+            />
+          </div>
+        </Section>
+      </ActionForm>
     </div>
   );
 }

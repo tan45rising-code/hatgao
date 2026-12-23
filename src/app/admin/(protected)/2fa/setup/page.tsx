@@ -31,15 +31,15 @@ export default async function TwoFactorSetupPage({
   const pendingCodes = await readPendingRecoveryCodesCookie(staff.id);
   if (pendingCodes) {
     return (
-      <div className="mx-auto max-w-lg">
-        <h1 className="text-lg font-semibold text-neutral-900">Save your recovery codes</h1>
-        <p className="mt-1 text-sm text-neutral-600">
+      <div className="mx-auto max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-bold">Save your recovery codes</h1>
+        <p className="mt-1 text-sm text-stone-600">
           Two-factor authentication is now enabled. Each code below works once, and this is the
           only time they&apos;ll be shown. Save them somewhere safe — a password manager, or
           printed and locked away. If you lose your authenticator device, a recovery code is the
           only way back into this account.
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-4 font-mono text-sm text-neutral-900">
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4 font-mono text-sm text-stone-900">
           {pendingCodes.map((code) => (
             <div key={code}>{code}</div>
           ))}
@@ -54,9 +54,9 @@ export default async function TwoFactorSetupPage({
   // ---- state 2: already enrolled (viewing this page again later) ----
   if (staff.twoFactorEnabled) {
     return (
-      <div className="mx-auto max-w-lg">
-        <h1 className="text-lg font-semibold text-neutral-900">Two-factor authentication</h1>
-        <p className="mt-2 text-sm text-neutral-700">
+      <div className="mx-auto max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-bold">Two-factor authentication</h1>
+        <p className="mt-2 text-sm text-stone-700">
           Enabled for {staff.email}. {staff.twoFactorRecoveryCodeHashes.length} recovery code
           {staff.twoFactorRecoveryCodeHashes.length === 1 ? "" : "s"} remaining.
         </p>
@@ -75,15 +75,15 @@ export default async function TwoFactorSetupPage({
   const qrDataUrl = await QRCode.toDataURL(otpAuthUri);
 
   return (
-    <div className="mx-auto max-w-lg">
-      <h1 className="text-lg font-semibold text-neutral-900">Set up two-factor authentication</h1>
-      <p className="mt-1 text-sm text-neutral-600">
+    <div className="mx-auto max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+      <h1 className="text-xl font-bold">Set up two-factor authentication</h1>
+      <p className="mt-1 text-sm text-stone-600">
         Required for OWNER accounts. Scan this with an authenticator app (Google Authenticator,
         1Password, Authy — anything that supports TOTP), then enter the 6-digit code it shows.
       </p>
 
       {error && (
-        <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
           That code didn&apos;t match. Codes refresh every 30 seconds — try the current one.
         </p>
       )}
@@ -91,8 +91,8 @@ export default async function TwoFactorSetupPage({
       {/* eslint-disable-next-line @next/next/no-img-element -- server-generated data: URI, not an optimizable remote image */}
       <img src={qrDataUrl} alt="Scan with your authenticator app" className="mt-4 h-48 w-48" />
 
-      <p className="mt-3 text-xs text-neutral-600">Can&apos;t scan? Enter this key manually:</p>
-      <p className="mt-1 rounded-md bg-neutral-50 px-3 py-2 font-mono text-sm text-neutral-900">
+      <p className="mt-3 text-xs text-stone-600">Can&apos;t scan? Enter this key manually:</p>
+      <p className="mt-1 rounded-xl bg-stone-50 px-3 py-2 font-mono text-sm text-stone-900">
         {formatSecretForDisplay(secret)}
       </p>
 

@@ -6,29 +6,20 @@ export const metadata: Metadata = { title: "Terms & Conditions — Hat Gao" };
 
 export const dynamic = "force-dynamic";
 
-function Placeholder({ children }: { children: React.ReactNode }) {
-  return <span className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[13px] text-amber-900">{children}</span>;
-}
-
 export default async function TermsPage() {
   const settings = await getSettings();
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 text-hg-ink">
       <h1 className="mb-1 font-display text-2xl font-semibold">Terms &amp; Conditions</h1>
-      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 22 December 2026</p>
-
-      <div className="mb-8 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <strong>Draft pending review.</strong> Get a lawyer to check this (and the Privacy Policy) before relying on
-        it for real customers — see the placeholders below for what&apos;s still missing.
-      </div>
+      <p className="mb-8 text-sm text-hg-brown/70">Last updated: 23 December 2026</p>
 
       <section className="mb-6 space-y-3 text-sm leading-relaxed">
         <h2 className="font-display text-lg font-semibold">These terms</h2>
         <p>
-          These terms apply whenever you order food from {settings.restaurantName}{" "}
-          (<Placeholder>[registered business/legal entity name]</Placeholder>), {settings.addressLine},{" "}
-          {settings.city} {settings.postcode}, Cyprus, directly through this website — not through a marketplace
+          These terms apply whenever you order food from {settings.restaurantName}, the
+          trading name of Thi Yen Nguyen, sole trader (VAT number CY01344367V), at {settings.addressLine}, {settings.city} {settings.postcode},
+          Cyprus, directly through this website — not through a marketplace
           app. By placing an order, you agree to them.
         </p>
       </section>

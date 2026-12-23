@@ -7,7 +7,8 @@ import { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/server/db";
 import { recordAuditLog } from "@/server/audit/log";
-import { parseHHMM } from "@/lib/time";
+import { parseOpenHours } from "@/lib/opening-hours";
+import type { FormResult } from "@/components/admin/action-form";
 
 async function requireOwner() {
   const session = await auth();
@@ -15,30 +16,19 @@ async function requireOwner() {
   return session;
 }
 
-const dayRowSchema = z.object({
-  dayOfWeek: z.coerce.number().int().min(0).max(6),
-  opensAt: z.string(),
-  closesAt: z.string(),
-  isClosed: z.coerce.boolean(),
-});
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export async function updateOpeningHoursAction(formData: FormData): Promise<void> {
+export async function updateOpeningHoursAction(formData: FormData): Promise<FormResult> {
   const session = await requireOwner();
 
-  const rows = [0, 1, 2, 3, 4, 5, 6].map((day) => {
-    const parsed = dayRowSchema.parse({
-      dayOfWeek: day,
-      opensAt: formData.get(`opensAt-${day}`) ?? "12:00",
-      closesAt: formData.get(`closesAt-${day}`) ?? "22:00",
-      isClosed: formData.get(`isClosed-${day}`) === "on",
-    });
-    return {
-      dayOfWeek: parsed.dayOfWeek,
-      opensAt: parseHHMM(parsed.opensAt),
-      closesAt: parseHHMM(parsed.closesAt),
-      isClosed: parsed.isClosed,
-    };
-  });
+  const rows = [];
+  for (const [day, name] of DAY_NAMES.entries()) {
+    const isClosed = formData.get(`isClosed-${day}`) === "on";
+    const parsed = parseOpenHours(String(formData.get(`opensAt-${day}`) ?? ""), String(formData.get(`closesAt-${day}`) ?? ""));
+    if ("error" in parsed && !isClosed) return { ok: false, message: `${name}: ${parsed.error} Nothing was saved.` };
+    // A closed day's times are never used, so anything unreadable gets the default.
+    rows.push({ dayOfWeek: day, isClosed, ...("error" in parsed ? { opensAt: 720, closesAt: 1320 } : parsed) });
+  }
 
   await prisma.$transaction(
     rows.map((row) =>
@@ -59,6 +49,7 @@ export async function updateOpeningHoursAction(formData: FormData): Promise<void
   });
 
   revalidatePath("/admin/hours");
+  return { ok: true, message: "Hours saved." };
 }
 
 const exceptionSchema = z.object({
@@ -69,30 +60,35 @@ const exceptionSchema = z.object({
   note: z.string().trim().optional(),
 });
 
-export async function addServiceExceptionAction(formData: FormData): Promise<void> {
+export async function addServiceExceptionAction(formData: FormData): Promise<FormResult> {
   const session = await requireOwner();
 
-  const parsed = exceptionSchema.parse({
+  const result = exceptionSchema.safeParse({
     date: formData.get("date"),
     isClosed: formData.get("isClosed") === "on",
     opensAt: formData.get("opensAt") || undefined,
     closesAt: formData.get("closesAt") || undefined,
     note: formData.get("note") || undefined,
   });
+  if (!result.success || !/^\d{4}-\d{2}-\d{2}$/.test(result.data.date)) return { ok: false, message: "Choose a date." };
+  const parsed = result.data;
+
+  const hours = parsed.isClosed ? null : parseOpenHours(parsed.opensAt ?? "", parsed.closesAt ?? "");
+  if (hours && "error" in hours) return { ok: false, message: `That day: ${hours.error}` };
 
   try {
     await prisma.serviceException.create({
       data: {
         date: new Date(`${parsed.date}T00:00:00Z`),
         isClosed: parsed.isClosed,
-        opensAt: parsed.isClosed || !parsed.opensAt ? null : parseHHMM(parsed.opensAt),
-        closesAt: parsed.isClosed || !parsed.closesAt ? null : parseHHMM(parsed.closesAt),
+        opensAt: hours?.opensAt ?? null,
+        closesAt: hours?.closesAt ?? null,
         note: parsed.note ?? null,
       },
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      redirect("/admin/hours?error=duplicate_exception");
+      return { ok: false, message: "That date already has an exception. Delete it first to change it." };
     }
     throw err;
   }
@@ -106,6 +102,7 @@ export async function addServiceExceptionAction(formData: FormData): Promise<voi
   });
 
   revalidatePath("/admin/hours");
+  return { ok: true, message: "Exception added." };
 }
 
 export async function deleteServiceExceptionAction(formData: FormData): Promise<void> {

@@ -12,6 +12,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/server/db";
 import { recordAuditLog } from "@/server/audit/log";
 import { parsePriceToCents } from "@/lib/money";
+import type { FormResult } from "@/components/admin/action-form";
 import { getSettings } from "@/server/settings/get-settings";
 
 async function requireOwner() {
@@ -33,11 +34,11 @@ const settingsSchema = z.object({
   peakPrepMinutes: z.coerce.number().int().positive(),
 });
 
-export async function updateSettingsAction(formData: FormData): Promise<void> {
+export async function updateSettingsAction(formData: FormData): Promise<FormResult> {
   const session = await requireOwner();
   const before = await getSettings();
 
-  const parsed = settingsSchema.parse({
+  const result = settingsSchema.safeParse({
     pickupEnabled: formData.get("pickupEnabled") === "on",
     minOrderPickup: formData.get("minOrderPickup"),
     deliveryEnabled: formData.get("deliveryEnabled") === "on",
@@ -46,12 +47,25 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
     defaultPrepMinutes: formData.get("defaultPrepMinutes"),
     peakPrepMinutes: formData.get("peakPrepMinutes"),
   });
+  const invalid = { ok: false, message: "Check the numbers: none can be blank, and times must be above zero. Nothing was saved." };
+  if (!result.success) return invalid;
+  const parsed = result.data;
+
+  let minOrderPickupCents: number;
+  let minOrderDeliveryCents: number;
+  try {
+    minOrderPickupCents = parsePriceToCents(parsed.minOrderPickup);
+    minOrderDeliveryCents = parsePriceToCents(parsed.minOrderDelivery);
+  } catch {
+    return { ok: false, message: "Minimum orders must be amounts like 15 or 15.50. Nothing was saved." };
+  }
+  if (minOrderPickupCents < 0 || minOrderDeliveryCents < 0) return invalid;
 
   const data = {
     pickupEnabled: parsed.pickupEnabled,
-    minOrderPickupCents: parsePriceToCents(parsed.minOrderPickup),
+    minOrderPickupCents,
     deliveryEnabled: parsed.deliveryEnabled,
-    minOrderDeliveryCents: parsePriceToCents(parsed.minOrderDelivery),
+    minOrderDeliveryCents,
     largeOrderItemThreshold: parsed.largeOrderItemThreshold,
     defaultPrepMinutes: parsed.defaultPrepMinutes,
     peakPrepMinutes: parsed.peakPrepMinutes,
@@ -82,4 +96,5 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/admin/settings");
+  return { ok: true, message: "Settings saved." };
 }

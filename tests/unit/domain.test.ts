@@ -86,6 +86,7 @@ import {
 
 import { slugify } from "../../src/lib/slug.ts";
 import { combineAllergens } from "../../src/lib/allergens.ts";
+import { parseOpenHours } from "../../src/lib/opening-hours.ts";
 
 import { checkoutGate } from "../../src/server/orders/checkout-gate.ts";
 import { randomOrderNumber } from "../../src/server/orders/order-number.ts";
@@ -1280,6 +1281,16 @@ test("contains beats may contain, whichever comes first", () => {
   const does = [{ allergen: "EGGS", presence: "CONTAINS" }] as const;
   assert.deepEqual(combineAllergens(may, does), { contains: ["Eggs"], mayContain: [] });
   assert.deepEqual(combineAllergens(does, may), { contains: ["Eggs"], mayContain: [] });
+});
+
+test("closing at 00:00 means midnight", () => {
+  assert.deepEqual(parseOpenHours("12:00", "00:00"), { opensAt: 720, closesAt: 1440 });
+});
+
+test("bad opening hours give a message instead of crashing", () => {
+  for (const [opens, closes] of [["", "22:00"], ["12:00", ""], ["22:00", "12:00"], ["12:00", "12:00"], ["25:00", "26:00"]]) {
+    assert.ok("error" in parseOpenHours(opens!, closes!), `${opens}-${closes}`);
+  }
 });
 
 // ------------------------------------------------------------------ report --
