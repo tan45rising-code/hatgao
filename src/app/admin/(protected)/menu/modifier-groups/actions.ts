@@ -14,6 +14,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/server/db";
 import { recordAuditLog } from "@/server/audit/log";
 import { parsePriceToCents } from "@/lib/money";
+import { unverifyProductsUsingGroup } from "@/server/menu/allergens";
 import { revalidatePublicMenu } from "@/server/menu/revalidate-public-menu";
 
 function checkboxValue(formData: FormData, name: string): boolean {
@@ -153,6 +154,9 @@ export async function createModifierAction(groupId: string, formData: FormData):
       sortOrder: (existingCount + 1) * 10,
     },
   });
+
+  // Nobody has checked the new option's allergens yet.
+  await unverifyProductsUsingGroup(groupId);
 
   await recordAuditLog({
     actorType: "STAFF",

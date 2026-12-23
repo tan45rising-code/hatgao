@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { combineAllergens } from "@/lib/allergens";
 import { formatCents } from "@/lib/money";
 import { cn, mergeRefs } from "@/lib/utils";
 import { useCart } from "@/lib/cart/cart-context";
@@ -193,6 +194,10 @@ export function ProductDetailSheet({
 
   const unitPriceCents =
     (displayedProduct?.priceCents ?? 0) + allSelectedModifiers.reduce((sum, m) => sum + m.priceDeltaCents, 0);
+
+  const allergens = displayedProduct?.allergens
+    ? combineAllergens(displayedProduct.allergens, ...allSelectedModifiers.map((m) => m.allergens))
+    : null;
 
   const allGroupsSatisfied =
     displayedProduct?.modifierGroups.every((group) => groupSatisfied(group, selections[group.id]?.size ?? 0)) ??
@@ -392,6 +397,34 @@ export function ProductDetailSheet({
               </fieldset>
             );
           })}
+
+          <div className="mt-5 border-t border-hg-brown/10 pt-4 text-sm" aria-live="polite">
+            <h3 className="mb-1.5 font-semibold text-hg-ink">Allergens</h3>
+            {allergens ? (
+              <>
+                {allergens.contains.length > 0 && (
+                  <p className="text-hg-ink">
+                    <span className="font-semibold">Contains:</span> {allergens.contains.join(", ")}
+                  </p>
+                )}
+                {allergens.mayContain.length > 0 && (
+                  <p className="text-hg-brown/80">
+                    <span className="font-semibold">May contain:</span> {allergens.mayContain.join(", ")}
+                  </p>
+                )}
+                {allergens.contains.length === 0 && allergens.mayContain.length === 0 && (
+                  <p className="text-hg-ink">None of the 14 main allergens listed for this choice.</p>
+                )}
+                <p className="mt-1.5 text-xs text-hg-brown/60">
+                  Our kitchen handles many ingredients. If you have a food allergy, ask us before ordering.
+                </p>
+              </>
+            ) : (
+              <p className="text-hg-brown/80">
+                Allergen information isn&apos;t available for this dish yet. Please ask us before ordering.
+              </p>
+            )}
+          </div>
 
           <div className="mt-5 border-t border-hg-brown/10 pt-4">
             <label htmlFor="notes" className="mb-1.5 block text-sm font-semibold text-hg-ink">

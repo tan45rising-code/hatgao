@@ -22,6 +22,7 @@
  */
 
 import type { Prisma, Product } from "@prisma/client";
+import type { AllergenEntry } from "@/lib/allergens";
 import { prisma } from "@/server/db";
 import { syncExpiredAvailability } from "./sync-availability";
 
@@ -30,6 +31,8 @@ export type PublicModifier = {
   name: string;
   priceDeltaCents: number;
   isDefault: boolean;
+  /** Empty unless the dish is verified. */
+  allergens: AllergenEntry[];
 };
 
 export type PublicModifierGroup = {
@@ -64,6 +67,8 @@ export type PublicProduct = {
   categoryId: string;
   categoryName: string;
   modifierGroups: PublicModifierGroup[];
+  /** null until a person has checked the dish — never publish guesses. */
+  allergens: AllergenEntry[] | null;
 };
 
 export type PublicCategory = {
@@ -81,6 +86,7 @@ export type PublicCategory = {
  * easy place for the two lists to quietly drift apart. */
 export const productIncludeForPublicMenu = {
   category: { select: { id: true, name: true } },
+  allergens: { select: { allergen: true, presence: true } },
   modifierGroups: {
     include: {
       group: {
@@ -88,6 +94,7 @@ export const productIncludeForPublicMenu = {
           modifiers: {
             where: { deletedAt: null, isAvailable: true },
             orderBy: { sortOrder: "asc" },
+            include: { allergens: { select: { allergen: true, presence: true } } },
           },
         },
       },
@@ -96,6 +103,7 @@ export const productIncludeForPublicMenu = {
 } satisfies Prisma.ProductInclude;
 
 type ProductWithModifiers = Product & {
+  allergens: AllergenEntry[];
   category: Prisma.ProductGetPayload<{ include: typeof productIncludeForPublicMenu }>["category"];
   modifierGroups: Prisma.ProductGetPayload<{ include: typeof productIncludeForPublicMenu }>["modifierGroups"];
 };
@@ -117,6 +125,7 @@ export function toPublicProduct(product: ProductWithModifiers): PublicProduct {
     isAvailable: product.isAvailable,
     categoryId: product.category.id,
     categoryName: product.category.name,
+    allergens: product.allergensVerified ? product.allergens : null,
     modifierGroups: product.modifierGroups
       .filter((pmg) => pmg.group.isActive && pmg.group.deletedAt === null)
       .sort((a, b) => a.group.sortOrder - b.group.sortOrder)
@@ -132,6 +141,7 @@ export function toPublicProduct(product: ProductWithModifiers): PublicProduct {
           name: m.name,
           priceDeltaCents: m.priceDeltaCents,
           isDefault: m.isDefault,
+          allergens: product.allergensVerified ? m.allergens : [],
         })),
       })),
   };

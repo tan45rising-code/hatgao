@@ -20,6 +20,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { unverifyProduct } from "@/server/menu/allergens";
 import { prisma } from "@/server/db";
 import { recordAuditLog } from "@/server/audit/log";
 import { slugify } from "@/lib/slug";
@@ -101,6 +102,10 @@ function parseModifierGroupIds(formData: FormData): string[] {
 }
 
 async function syncModifierGroups(productId: string, groupIds: string[]) {
+  // A newly attached group brings options nobody has checked for this dish.
+  const existing = await prisma.productModifierGroup.findMany({ where: { productId }, select: { groupId: true } });
+  if (groupIds.some((id) => !existing.some((e) => e.groupId === id))) await unverifyProduct(productId);
+
   await prisma.productModifierGroup.deleteMany({ where: { productId } });
   if (groupIds.length === 0) return;
   await prisma.productModifierGroup.createMany({

@@ -85,6 +85,7 @@ import {
 } from "../../src/server/auth/recovery-codes.ts";
 
 import { slugify } from "../../src/lib/slug.ts";
+import { combineAllergens } from "../../src/lib/allergens.ts";
 
 import { checkoutGate } from "../../src/server/orders/checkout-gate.ts";
 import { randomOrderNumber } from "../../src/server/orders/order-number.ts";
@@ -1266,6 +1267,19 @@ test("Stripe's charge decides the refund state", () => {
 
 test("a released card hold is not recorded as a refund", () => {
   assert.equal(refundStateFromCharge({ captured: false, amount_captured: 0, amount_refunded: 2400 }), null);
+});
+
+test("a chosen option adds its allergens to the dish", () => {
+  const dish = [{ allergen: "FISH", presence: "CONTAINS" }] as const;
+  const fried = [{ allergen: "EGGS", presence: "CONTAINS" }] as const;
+  assert.deepEqual(combineAllergens(dish, fried), { contains: ["Eggs", "Fish"], mayContain: [] });
+});
+
+test("contains beats may contain, whichever comes first", () => {
+  const may = [{ allergen: "EGGS", presence: "MAY_CONTAIN" }] as const;
+  const does = [{ allergen: "EGGS", presence: "CONTAINS" }] as const;
+  assert.deepEqual(combineAllergens(may, does), { contains: ["Eggs"], mayContain: [] });
+  assert.deepEqual(combineAllergens(does, may), { contains: ["Eggs"], mayContain: [] });
 });
 
 // ------------------------------------------------------------------ report --

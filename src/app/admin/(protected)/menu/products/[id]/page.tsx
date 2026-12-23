@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/server/db";
 import { ProductForm, PRODUCT_FORM_ERROR_MESSAGES } from "../product-form";
@@ -23,7 +24,13 @@ export default async function EditProductPage({
 
   return (
     <div>
-      <h1 className="mb-6 text-lg font-semibold text-neutral-900">Edit {product.name}</h1>
+      <h1 className="mb-2 text-lg font-semibold text-neutral-900">Edit {product.name}</h1>
+      <p className="mb-6 text-sm text-neutral-600">
+        Allergens: {product.allergensVerified ? "shown to customers" : "not checked, hidden from customers"} ·{" "}
+        <Link className="underline" href={`/admin/menu/products/${product.id}/allergens`}>
+          Edit allergens
+        </Link>
+      </p>
       <ProductForm
         action={updateProductAction.bind(null, product.id, category ?? null)}
         categories={categories}

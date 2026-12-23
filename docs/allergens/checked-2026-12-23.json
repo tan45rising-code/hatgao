@@ -1,0 +1,783 @@
+{
+ "checkedBy": "Tan",
+ "checkedOn": "2026-12-23",
+ "dishes": [
+  {
+   "menuNumber": 1,
+   "name": null,
+   "contains": [
+    "FISH"
+   ],
+   "mayContain": [],
+   "options": {
+    "Chicken": [],
+    "Duck": [],
+    "Shrimp": [
+     "CRUSTACEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 2,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "FISH"
+   ],
+   "mayContain": [
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {
+    "Beef": [
+     "SOYBEANS"
+    ],
+    "Chicken": [],
+    "Pork": [],
+    "Vegetable": []
+   }
+  },
+  {
+   "menuNumber": 3,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "MOLLUSCS"
+   ],
+   "mayContain": [
+    "EGGS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 4,
+   "name": null,
+   "contains": [
+    "FISH"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 5,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {
+    "Chicken": [],
+    "Duck": [],
+    "Vegetable": []
+   }
+  },
+  {
+   "menuNumber": 6,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [
+    "CRUSTACEANS",
+    "MOLLUSCS"
+   ],
+   "options": {
+    "Chicken": [],
+    "Duck": [],
+    "Vegetable": []
+   }
+  },
+  {
+   "menuNumber": 7,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN"
+   ],
+   "mayContain": [],
+   "options": {
+    "Chicken": [],
+    "Pork": [
+     "FISH"
+    ],
+    "Vegetable": []
+   }
+  },
+  {
+   "menuNumber": 8,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS"
+   ],
+   "mayContain": [],
+   "options": {
+    "Chicken": [],
+    "Prawns": [
+     "CRUSTACEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 9,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "FISH",
+    "SESAME_SEEDS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 10,
+   "name": null,
+   "contains": [
+    "FISH",
+    "PEANUTS",
+    "SESAME_SEEDS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 11,
+   "name": null,
+   "contains": [
+    "FISH",
+    "SESAME_SEEDS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 12,
+   "name": null,
+   "contains": [
+    "FISH",
+    "SESAME_SEEDS"
+   ],
+   "mayContain": [],
+   "options": {
+    "Chicken": [],
+    "Shrimp": [
+     "CRUSTACEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 13,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 14,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 15,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 16,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 17,
+   "name": null,
+   "contains": [
+    "FISH"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 18,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "FISH"
+   ],
+   "mayContain": [
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 19,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 20,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "FISH"
+   ],
+   "mayContain": [
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 21,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "FISH",
+    "SOYBEANS"
+   ],
+   "mayContain": [
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 22,
+   "name": null,
+   "contains": [
+    "PEANUTS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 23,
+   "name": null,
+   "contains": [
+    "CRUSTACEANS",
+    "PEANUTS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 24,
+   "name": null,
+   "contains": [
+    "PEANUTS",
+    "SOYBEANS"
+   ],
+   "mayContain": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 25,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 26,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 27,
+   "name": null,
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 28,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 29,
+   "name": null,
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 30,
+   "name": null,
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 31,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 32,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 33,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 34,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 35,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 36,
+   "name": null,
+   "contains": [
+    "NUTS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 37,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 38,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 39,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 43,
+   "name": null,
+   "contains": [
+    "CRUSTACEANS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 44,
+   "name": null,
+   "contains": [
+    "CRUSTACEANS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 45,
+   "name": null,
+   "contains": [
+    "CRUSTACEANS"
+   ],
+   "mayContain": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 46,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "SESAME_SEEDS"
+   ],
+   "mayContain": [
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 47,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS"
+   ],
+   "mayContain": [
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 48,
+   "name": null,
+   "contains": [
+    "CRUSTACEANS",
+    "NUTS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 49,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS"
+   ],
+   "mayContain": [
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 50,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 51,
+   "name": null,
+   "contains": [
+    "FISH",
+    "SOYBEANS"
+   ],
+   "mayContain": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS"
+   ],
+   "options": {}
+  },
+  {
+   "menuNumber": 52,
+   "name": null,
+   "contains": [],
+   "mayContain": [],
+   "options": {
+    "Steamed rice": [],
+    "Fried rice": [
+     "EGGS",
+     "SOYBEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 53,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {
+    "Steamed rice": [],
+    "Fried rice": [
+     "EGGS",
+     "SOYBEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 56,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {
+    "Steamed rice": [],
+    "Fried rice": [
+     "EGGS",
+     "SOYBEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 57,
+   "name": null,
+   "contains": [
+    "FISH"
+   ],
+   "mayContain": [],
+   "options": {
+    "Steamed rice": [],
+    "Fried rice": [
+     "EGGS",
+     "SOYBEANS"
+    ]
+   }
+  },
+  {
+   "menuNumber": 54,
+   "name": null,
+   "contains": [
+    "CRUSTACEANS",
+    "EGGS",
+    "MOLLUSCS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 55,
+   "name": null,
+   "contains": [
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 58,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 59,
+   "name": null,
+   "contains": [
+    "FISH",
+    "SESAME_SEEDS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 60,
+   "name": null,
+   "contains": [
+    "EGGS",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 61,
+   "name": null,
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": 62,
+   "name": null,
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN",
+    "SOYBEANS"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "7 Up",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Bitter Lemon",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Coca-Cola",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Fanta",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Ice Tea",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Soda",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Water",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Apple Juice",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Orange Juice",
+   "contains": [],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Carlsberg Beer",
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN"
+   ],
+   "mayContain": [],
+   "options": {}
+  },
+  {
+   "menuNumber": null,
+   "name": "Keo Beer",
+   "contains": [
+    "CEREALS_CONTAINING_GLUTEN"
+   ],
+   "mayContain": [],
+   "options": {}
+  }
+ ]
+}

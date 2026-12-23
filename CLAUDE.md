@@ -128,6 +128,12 @@ truth. Dashboard refunds sync only if the Stripe webhook endpoint also
 sends `charge.refunded`, `charge.refund.updated` and `refund.failed`.
 Refunding does not cancel the order or courier. No refund email.
 
+**Allergens live (2026-12-23)** — Tan checked every ingredient; the data is
+in `docs/allergens/checked-2026-12-23.json`. A dish shows allergens only while
+`allergensVerified`; adding an option or option group clears it. Owner edits
+per dish at `/admin/menu/products/[id]/allergens` (option allergens are shared
+between dishes). Fried dishes carry "may contain" for the shared fryer.
+
 **Phase 4 deployed (2026-12-22)** to `order.hatgaocy.com`, still on Wolt
 STAGING and Stripe TEST keys. Code in `src/server/delivery`. Verified:
 quote, book on Accept, capture, cancel on Reject, failure paths, and real
