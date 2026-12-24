@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart/cart-context";
 import { cartItemCount } from "@/lib/cart/types";
@@ -30,10 +31,12 @@ export function SiteHeader() {
         )}
       </button>
 
-      <p className="font-script text-5xl leading-none text-hg-red sm:text-6xl">Hat Gao</p>
-      <p className="mt-1 text-xs font-semibold tracking-[0.25em] text-hg-ink sm:text-sm">
-        VIETNAMESE RESTAURANT
-      </p>
+      <Link href="/" aria-label="Hat Gao, back to the menu" className="inline-block">
+        <p className="font-script text-5xl leading-none text-hg-red sm:text-6xl">Hat Gao</p>
+        <p className="mt-1 text-xs font-semibold tracking-[0.25em] text-hg-ink sm:text-sm">
+          VIETNAMESE RESTAURANT
+        </p>
+      </Link>
       <p className="mt-2 text-xs text-hg-brown/70 sm:text-sm">Nicosia, Cyprus</p>
     </header>
   );

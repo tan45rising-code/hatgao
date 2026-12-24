@@ -12,7 +12,7 @@ export type Cents = number;
 export type BasisPoints = number;
 
 export const VAT_FOOD: BasisPoints = 500; // 5%
-export const VAT_SOFT_DRINKS: BasisPoints = 900; // 9%
+export const VAT_SOFT_DRINKS: BasisPoints = 1900; // 19% to take away or deliver; 9% is eat-in only
 export const VAT_ALCOHOL: BasisPoints = 1900; // 19%
 
 /** Guard against a non-integer or negative amount sneaking in. */

@@ -40,7 +40,8 @@ export function OrderStatusLive({
 
     let cancelled = false;
     const timer = setInterval(async () => {
-      const snapshot = await getOrderStatusSnapshotAction(token);
+      // A lost connection just means the next tick tries again.
+      const snapshot = await getOrderStatusSnapshotAction(token).catch(() => null);
       if (cancelled || !snapshot) return;
       setStatus(snapshot.status);
       setStatusCopy(snapshot.statusCopy);

@@ -9,19 +9,23 @@
  * exists rather than every caller separately deciding what a missing
  * row means.
  *
- * `upsert` with an empty `update: {}` rather than `findUnique` +
- * hand-copied defaults — the schema's `@default(...)` values are the
- * single source of truth for what a fresh install looks like; copying
- * them a second time here would just be a second place to keep in sync.
+ * Read first, so a normal page load writes nothing and gets the dropped-connection
+ * retry in db.ts. The row is only created when missing, and with an empty
+ * object, so the schema's `@default(...)` values stay the single source of
+ * truth for what a fresh install looks like.
  */
 
 import type { Settings } from "@prisma/client";
 import { prisma } from "@/server/db";
 
 export async function getSettings(): Promise<Settings> {
-  return prisma.settings.upsert({
-    where: { id: "singleton" },
-    update: {},
-    create: { id: "singleton" },
-  });
+  const settings = await prisma.settings.findUnique({ where: { id: "singleton" } });
+  return (
+    settings ??
+    prisma.settings.upsert({
+      where: { id: "singleton" },
+      update: {},
+      create: { id: "singleton" },
+    })
+  );
 }

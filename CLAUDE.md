@@ -263,6 +263,14 @@ no prep-time extension; Wolt logo not yet received.
     Vercel `fra1` in `vercel.json`) since 2026-12-23. The old US database is
     a backup: don't write to it.
 
+13. **A dropped database connection is not fixed by retrying.** Prisma keeps
+    handing out the dead connection; `src/server/db-retry.ts` resets the pool
+    first, and only for reads.
+
+14. **Server actions reject when the network drops** (or after a deploy, on a
+    page left open). Anything that polls one must catch, and the kitchen board
+    must say it is not connected.
+
 ## Non-negotiable business rules
 
 These come from the signed Wolt Drive agreement. Breaking them is a
@@ -289,8 +297,8 @@ contract breach or a direct financial loss.
 ## Conventions
 
 - **Money is always integer cents.** €8.50 is `850`. Never floats.
-- **VAT in basis points.** 5% food = `500`, 9% soft drinks = `900`,
-  19% alcohol = `1900`. Menu prices are VAT-INCLUSIVE, so tax is
+- **VAT in basis points.** 5% food = `500`, 19% soft drinks, juices and
+  alcohol = `1900` (9% is eat-in only; this site sells takeaway and delivery). Menu prices are VAT-INCLUSIVE, so tax is
   extracted, not added.
 - **Order lines snapshot name, price and VAT rate** at time of order.
   Changing a menu price must never alter a past order.
@@ -320,8 +328,9 @@ Ask; don't assume.
 - The Wolt **marketplace** contract (separate from the Drive contract we
   have) — needs checking for a price parity clause before promotions are
   designed.
-- VAT treatment of delivered vs dine-in food — his accountant needs to
-  confirm. Currently 5% food / 9% soft drinks / 19% beer.
+- VAT — his accountant needs to confirm. Now 5% food, 19% drinks and beer
+  (changed 2026-12-24, from a law firm's summary of Circular 11/2022). Open:
+  whether water and juices could be 5%, and the delivery fee (19% assumed).
 - Allergen data per dish — he will verify a drafted checklist.
 - Whether any modifier choice carries a surcharge (currently all €0).
 - Still outstanding from Wolt: `merchant_id`, `venue_id`, API credentials,

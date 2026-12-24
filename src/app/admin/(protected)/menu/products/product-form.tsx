@@ -26,8 +26,7 @@ type ProductFormProps = {
 
 const VAT_OPTIONS = [
   { label: "5% — food", value: 500 },
-  { label: "9% — soft drinks", value: 900 },
-  { label: "19% — alcohol", value: 1900 },
+  { label: "19% — soft drinks, juices and alcohol", value: 1900 },
 ];
 
 export const PRODUCT_FORM_ERROR_MESSAGES: Record<string, string> = {

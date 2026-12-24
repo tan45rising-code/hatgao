@@ -9,12 +9,38 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { createDroppedRetry } from "./db-retry";
+
+const READS = new Set([
+  "findUnique",
+  "findUniqueOrThrow",
+  "findFirst",
+  "findFirstOrThrow",
+  "findMany",
+  "count",
+  "aggregate",
+  "groupBy",
+]);
+
+/** Reads that hit a dropped connection are tried again (see db-retry.ts). */
+function createClient(): PrismaClient {
+  const client = new PrismaClient();
+  const retry = createDroppedRetry(() => client.$disconnect());
+  return client.$extends({
+    query: {
+      $allModels: {
+        $allOperations: ({ operation, args, query }) =>
+          READS.has(operation) ? retry(() => query(args)) : query(args),
+      },
+    },
+  }) as unknown as PrismaClient;
+}
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+export const prisma = globalForPrisma.prisma ?? createClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

@@ -9,6 +9,8 @@
 
 import assert from "node:assert/strict";
 
+import { createDroppedRetry } from "../../src/server/db-retry.ts";
+
 import {
   formatCents,
   grossFromNet,
@@ -1291,6 +1293,29 @@ test("bad opening hours give a message instead of crashing", () => {
   for (const [opens, closes] of [["", "22:00"], ["12:00", ""], ["22:00", "12:00"], ["12:00", "12:00"], ["25:00", "26:00"]]) {
     assert.ok("error" in parseOpenHours(opens!, closes!), `${opens}-${closes}`);
   }
+});
+
+const dropped = () => Object.assign(new Error("Server has closed the connection."), { code: "P1017" });
+
+test("reads caught by one dropped connection share one reset, then succeed", async () => {
+  let resets = 0;
+  const retry = createDroppedRetry(async () => { resets += 1; });
+  const read = () => retry(async () => {
+    if (resets === 0) throw dropped();
+    return "ok";
+  });
+  assert.deepEqual(await Promise.all([read(), read(), read()]), ["ok", "ok", "ok"]);
+  assert.equal(resets, 1);
+});
+
+test("other database errors are not retried, and retries stop", async () => {
+  let calls = 0;
+  const retry = createDroppedRetry(async () => {});
+  await assert.rejects(retry(async () => { calls += 1; throw new Error("unique constraint"); }));
+  assert.equal(calls, 1);
+  calls = 0;
+  await assert.rejects(retry(async () => { calls += 1; throw dropped(); }));
+  assert.equal(calls, 3);
 });
 
 // ------------------------------------------------------------------ report --

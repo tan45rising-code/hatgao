@@ -44,7 +44,13 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { acceptOrderAction, advanceOrderStatusAction, pollActiveOrdersAction, rejectOrderAction } from "@/app/admin/(protected)/orders/actions";
+import {
+  acceptOrderAction,
+  advanceOrderStatusAction,
+  pollActiveOrdersAction,
+  rejectOrderAction,
+  type KitchenActionResult,
+} from "@/app/admin/(protected)/orders/actions";
 import type { KitchenOrderSummary } from "@/server/orders/list-active";
 import type { OrderStatus } from "@/server/orders/state-machine";
 
@@ -55,6 +61,7 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
   const [orders, setOrders] = useState(initialOrders);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
   const [soundArmed, setSoundArmed] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -116,9 +123,19 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
   }, [soundArmed, hasNewOrders]);
 
   useEffect(() => {
+    let failures = 0;
     const poll = async () => {
-      const result = await pollActiveOrdersAction();
-      setOrders(result.orders);
+      try {
+        const result = await pollActiveOrdersAction();
+        setOrders(result.orders);
+        failures = 0;
+        setOffline(false);
+      } catch {
+        // No network, a tablet waking up, or a new version of the site. One
+        // miss is ignored; after that staff must know the list may be stale.
+        failures += 1;
+        if (failures >= 2) setOffline(true);
+      }
     };
     // At once as well: the page may come from the browser's 30-second cache.
     void poll();
@@ -126,33 +143,29 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
     return () => clearInterval(timer);
   }, []);
 
-  async function handleAccept(orderId: string, version: number) {
+  async function run(orderId: string, action: () => Promise<KitchenActionResult>, fallback: string) {
     setBusyOrderId(orderId);
     setError(null);
-    const result = await acceptOrderAction(orderId, version);
-    setOrders(result.orders);
-    if (!result.ok) setError(result.error ?? "Couldn't accept the order.");
-    setBusyOrderId(null);
+    try {
+      const result = await action();
+      setOrders(result.orders);
+      if (!result.ok) setError(result.error ?? fallback);
+      else if (result.warning) setError(result.warning);
+    } catch {
+      setError("Couldn't reach the server. Check what the order shows before trying again.");
+    } finally {
+      setBusyOrderId(null);
+    }
   }
 
-  async function handleReject(orderId: string, version: number, reason: string) {
-    setBusyOrderId(orderId);
-    setError(null);
-    const result = await rejectOrderAction(orderId, version, reason);
-    setOrders(result.orders);
-    if (!result.ok) setError(result.error ?? "Couldn't reject the order.");
-    else if (result.warning) setError(result.warning);
-    setBusyOrderId(null);
-  }
+  const handleAccept = (orderId: string, version: number) =>
+    run(orderId, () => acceptOrderAction(orderId, version), "Couldn't accept the order.");
 
-  async function handleAdvance(orderId: string, version: number, to: OrderStatus) {
-    setBusyOrderId(orderId);
-    setError(null);
-    const result = await advanceOrderStatusAction(orderId, version, to);
-    setOrders(result.orders);
-    if (!result.ok) setError(result.error ?? "Couldn't update the order.");
-    setBusyOrderId(null);
-  }
+  const handleReject = (orderId: string, version: number, reason: string) =>
+    run(orderId, () => rejectOrderAction(orderId, version, reason), "Couldn't reject the order.");
+
+  const handleAdvance = (orderId: string, version: number, to: OrderStatus) =>
+    run(orderId, () => advanceOrderStatusAction(orderId, version, to), "Couldn't update the order.");
 
   return (
     <div>
@@ -170,6 +183,15 @@ export function KitchenBoard({ initialOrders }: { initialOrders: KitchenOrderSum
           )
         }
       />
+
+      {offline && (
+        <Alert className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <span>Not connected. New orders may not be showing. Check the internet, then reload.</span>
+          <Button size="sm" onClick={() => window.location.reload()}>
+            Reload
+          </Button>
+        </Alert>
+      )}
 
       {error && <Alert className="mb-4">{error}</Alert>}
 
