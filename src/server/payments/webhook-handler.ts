@@ -16,6 +16,7 @@ import { prisma } from "@/server/db";
 import { assertTransition } from "@/server/orders/state-machine";
 import { recordAuditLog } from "@/server/audit/log";
 import { syncRefundsFromStripe } from "@/server/payments/refund";
+import { scheduleUnansweredAlerts } from "@/server/notifications/unanswered-alerts";
 
 async function findPaymentByIntentId(paymentIntentId: string) {
   return prisma.payment.findUnique({
@@ -70,6 +71,12 @@ async function handleAmountCapturableUpdated(pi: Stripe.PaymentIntent) {
       });
     }
   });
+
+  // Queue the "nobody has answered" emails. Test-mode orders alert no one.
+  // Before the audit entry: a redelivery of this event stops early above.
+  if (payment.order.status === "PENDING_PAYMENT" && pi.livemode) {
+    await scheduleUnansweredAlerts(payment.order.id);
+  }
 
   await recordAuditLog({
     actorType: "STRIPE",

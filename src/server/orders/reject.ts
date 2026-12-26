@@ -10,6 +10,7 @@ import { recordAuditLog } from "@/server/audit/log";
 import { stripe } from "@/server/payments/stripe/client";
 import { sendOrderRejectionEmail } from "@/server/notifications/order-rejection-email";
 import { cancelDelivery } from "@/server/delivery/book";
+import { cancelUnansweredAlerts } from "@/server/notifications/unanswered-alerts";
 
 export type RejectOrderInput = {
   orderId: string;
@@ -109,7 +110,7 @@ export async function rejectOrder(input: RejectOrderInput): Promise<RejectOrderR
   // Best-effort/never-throws by design — a customer who paid deserves to
   // know their order didn't go ahead, but a failed send must not turn a
   // successful Reject (payment already released) into an error for staff.
-  await sendOrderRejectionEmail(order.id);
+  await Promise.all([cancelUnansweredAlerts(order.id), sendOrderRejectionEmail(order.id)]);
 
   return { ok: true, warning: courier.warning };
 }

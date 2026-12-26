@@ -114,6 +114,11 @@ import {
   type PaymentRecord,
 } from "../../src/server/reports/calculate.ts";
 import { statementCsv } from "../../src/server/reports/csv.ts";
+import {
+  createUnansweredAlerts,
+  type AlertEmail,
+  type AlertOrder,
+} from "../../src/server/notifications/unanswered-alert.ts";
 
 // ---------------------------------------------------------------- harness --
 let passed = 0;
@@ -1537,6 +1542,95 @@ test("the CSV carries the trader, the totals and negative refunds", () => {
   assert.ok(csv.includes("VAT number,CY01344367V"));
   assert.ok(csv.includes("Total,12.00,11.20,0.80,12.00,11.20,0.80,0.00,0.00,0.00"));
   assert.ok(csv.includes("2026-11-11,12:00,refund,HG-0001,2026-11-10,5%,-10.00,-9.52,-0.48"));
+});
+
+// --------------------------------------------------------- unanswered alerts --
+section("Unanswered order alerts");
+
+/** A mail service and database that only remember what they were told. */
+function alertWorld(options: { canCancel?: boolean; failSecond?: boolean; answeredWhileQueueing?: boolean } = {}) {
+  const order: AlertOrder = {
+    orderNumber: "HG-0001",
+    totalCents: 2450,
+    fulfilmentType: "PICKUP",
+    itemCount: 3,
+    waiting: true,
+  };
+  const queued: AlertEmail[] = [];
+  const cancelled: string[] = [];
+  const errors: string[] = [];
+  const saved: string[] = [];
+  const alerts = createUnansweredAlerts({
+    mail: {
+      canCancel: async () => options.canCancel ?? true,
+      schedule: async (email) => {
+        if (options.failSecond && queued.length === 1) throw new Error("mail is down");
+        queued.push(email);
+        if (options.answeredWhileQueueing) order.waiting = false;
+        return `email-${queued.length}`;
+      },
+      cancel: async (id) => {
+        cancelled.push(id);
+      },
+    },
+    store: {
+      order: async () => order,
+      timeouts: async () => ({ first: 5, second: 10, timezone: "Asia/Nicosia" }),
+      saveEmailIds: async (_orderId, ids) => void saved.push(...ids),
+      emailIds: async () => saved,
+    },
+    ordersUrl: "https://example.test/admin/orders",
+    now: () => new Date("2026-12-26T17:00:00Z"),
+    onError: (message) => errors.push(message),
+  });
+  return { alerts, order, queued, cancelled, errors, saved };
+}
+
+test("a new order queues an email at 5 and at 10 minutes", async () => {
+  const world = alertWorld();
+  await world.alerts.schedule("o1");
+  assert.deepEqual(
+    world.queued.map((e) => e.sendAt.toISOString()),
+    ["2026-12-26T17:05:00.000Z", "2026-12-26T17:10:00.000Z"],
+  );
+  assert.ok(world.queued[0]!.text.includes("HG-0001 (collection, 3 items, €24.50) came in at 19:00"));
+  assert.ok(world.queued[1]!.subject.startsWith("URGENT"));
+  assert.notEqual(world.queued[0]!.key, world.queued[1]!.key);
+  assert.deepEqual(world.cancelled, []);
+});
+
+test("answering the order cancels both emails", async () => {
+  const world = alertWorld();
+  await world.alerts.schedule("o1");
+  await world.alerts.cancel("o1");
+  assert.deepEqual(world.cancelled, ["email-1", "email-2"]);
+});
+
+test("an order answered while the emails were queueing cancels them", async () => {
+  const world = alertWorld({ answeredWhileQueueing: true });
+  await world.alerts.schedule("o1");
+  assert.deepEqual(world.cancelled, ["email-1", "email-2"]);
+});
+
+test("an order already answered queues nothing", async () => {
+  const world = alertWorld();
+  world.order.waiting = false;
+  await world.alerts.schedule("o1");
+  assert.equal(world.queued.length, 0);
+});
+
+test("a key that can't cancel queues nothing, and says so", async () => {
+  const world = alertWorld({ canCancel: false });
+  await world.alerts.schedule("o1");
+  assert.equal(world.queued.length, 0);
+  assert.equal(world.errors.length, 1);
+});
+
+test("a mail failure is logged, not thrown, and what was queued is remembered", async () => {
+  const world = alertWorld({ failSecond: true });
+  await world.alerts.schedule("o1");
+  assert.deepEqual(world.saved, ["email-1"]);
+  assert.equal(world.errors.length, 1);
 });
 
 // ------------------------------------------------------------------ report --

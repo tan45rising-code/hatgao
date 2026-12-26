@@ -17,6 +17,7 @@ import { recordAuditLog } from "@/server/audit/log";
 import { stripe } from "@/server/payments/stripe/client";
 import { sendOrderConfirmationEmail } from "@/server/notifications/order-confirmation-email";
 import { bookDelivery } from "@/server/delivery/book";
+import { cancelUnansweredAlerts } from "@/server/notifications/unanswered-alerts";
 
 export type AcceptOrderInput = {
   orderId: string;
@@ -172,7 +173,7 @@ export async function acceptOrder(input: AcceptOrderInput): Promise<AcceptOrderR
   // After everything above has durably landed — the confirmation email
   // is a side effect of a successful Accept, not a precondition for one.
   // Best-effort/never-throws by design, see the file's own doc comment.
-  await sendOrderConfirmationEmail(order.id);
+  await Promise.all([cancelUnansweredAlerts(order.id), sendOrderConfirmationEmail(order.id)]);
 
   return { ok: true };
 }
