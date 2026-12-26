@@ -175,8 +175,9 @@ no prep-time extension; Wolt logo not yet received.
 **New website (2026-12-26)** — Tan chose to replace the WordPress site;
 this supersedes "we do not touch WordPress" in ARCHITECTURE A.3. The home page
 is `src/app/(site)/home`, served at "/" on hatgaocy.com by host rules in
-`next.config.ts`. Hours and dishes come from the database; the Google rating
-(4.4 / 157) is typed in.
+`next.config.ts`. Dishes, closed days and kitchen closing come from the
+database; the shop hours (11:30–22:30, `SHOP_HOURS` in the page) and Google
+rating (4.4 / 157) are typed in. Admin opening hours drive online ordering.
 
 ## Hard-won gotchas — do not rediscover these
 

@@ -2,8 +2,9 @@
  * The restaurant's home page (hatgaocy.com). `next.config.ts` serves this
  * at "/" on that domain; on order.hatgaocy.com it is at /home.
  *
- * Hours, open/closed, dish names, prices and photos come from the database,
- * so changing them in admin changes this page too.
+ * Dish names, prices, photos, closed days and the kitchen closing time come
+ * from the database. The shop's own hours are `SHOP_HOURS` below: the admin
+ * hours are when the kitchen takes online orders, which is a shorter window.
  */
 
 import type { Metadata } from "next";
@@ -23,6 +24,8 @@ const SITE_URL = "https://hatgaocy.com";
 const ORDER_URL = "https://order.hatgaocy.com";
 const PHONE_HREF = "tel:+35722002235";
 const PHONE_LABEL = "22 002235";
+/** When the doors are open: 11:30 to 22:30, in minutes since midnight. */
+const SHOP_HOURS = { opensAt: 11 * 60 + 30, closesAt: 22 * 60 + 30 };
 /** Typed in from Google on 24 December 2026. It does not update itself. */
 const GOOGLE_RATING = { score: "4.4", count: 157 };
 /** The dishes shown on the page, in order. The first is the large one. */
@@ -59,17 +62,21 @@ export default async function HomePage() {
     getPublicMenu(),
   ]);
 
+  const shopHours = hours.map((row) => ({ ...row, ...SHOP_HOURS }));
+  const kitchenCloses = [...new Set(hours.filter((h) => !h.isClosed).map((h) => clock(h.closesAt)))];
+  const kitchenLine = kitchenCloses.length === 1 ? `Kitchen closes ${kitchenCloses[0]}` : null;
+
   // Whether the doors are open, regardless of whether online ordering is on.
   const now = getAvailability(new Date(), {
     timezone: settings.timezone,
-    hours,
+    hours: shopHours,
     exceptions,
     deliveryEnabled: true,
     pickupEnabled: true,
     lastOrderBufferMinutes: 0,
   });
   const openText = now.isOpen
-    ? `Open now, until ${clock(now.closesAt!)}`
+    ? [`Open now, until ${clock(now.closesAt!)}`, kitchenLine?.toLowerCase()].filter(Boolean).join(" · ")
     : now.reason === "BEFORE_OPENING"
       ? `Closed now, opens at ${clock(now.opensAt!)}`
       : "Closed now";
@@ -82,7 +89,7 @@ export default async function HomePage() {
 
   const delivers = isDeliveryOffered(settings);
   const orderLabel = delivers ? "Order takeaway or delivery" : "Order takeaway";
-  const lines = hoursLines(hours);
+  const lines = [...hoursLines(shopHours), ...(kitchenLine ? [kitchenLine] : [])];
   const address = `${settings.addressLine}, ${settings.postcode} ${settings.city}`;
 
   // What Google reads for the restaurant's details.
@@ -102,7 +109,7 @@ export default async function HomePage() {
       postalCode: settings.postcode,
       addressCountry: settings.country,
     },
-    openingHoursSpecification: hours
+    openingHoursSpecification: shopHours
       .filter((h) => !h.isClosed)
       .map((h) => ({
         "@type": "OpeningHoursSpecification",
