@@ -172,6 +172,12 @@ Open: staging quotes €7.00 where the contract says €3.50; VAT on the
 delivery fee is assumed 19%; no rebooking if Wolt cancels after accept;
 no prep-time extension; Wolt logo not yet received.
 
+**New website (2026-12-26)** — Tan chose to replace the WordPress site;
+this supersedes "we do not touch WordPress" in ARCHITECTURE A.3. The home page
+is `src/app/(site)/home`, served at "/" on hatgaocy.com by host rules in
+`next.config.ts`. Hours and dishes come from the database; the Google rating
+(4.4 / 157) is typed in.
+
 ## Hard-won gotchas — do not rediscover these
 
 1. **Prisma cannot express CHECK constraints.** `prisma db push` silently

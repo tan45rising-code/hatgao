@@ -1,0 +1,103 @@
+/* Design A: warm red. Round dish photos on phones. */
+
+.page { background: #fbf4e8; color: #1c1512; font-family: var(--font-body-site), system-ui, sans-serif; line-height: 1.6; scroll-behavior: smooth; }
+.page h1, .page h2, .page h3, .page blockquote { font-family: var(--font-display-site), Georgia, serif; margin: 0; line-height: 1.15; text-wrap: balance; }
+.page p, .page figure, .page dl, .page dd { margin: 0; }
+.page a { color: #9e1b1b; }
+.page h2 { font-size: clamp(32px, 4vw, 48px); }
+.page section { scroll-margin-top: 16px; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+.section { padding-top: clamp(56px, 7vw, 104px); padding-bottom: clamp(56px, 7vw, 104px); }
+
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.logo { height: clamp(68px, 7vw, 90px); width: auto; }
+.headerRight { display: flex; align-items: center; gap: 32px; }
+.nav { display: flex; gap: 28px; font-weight: 500; }
+.page .nav a { color: #1c1512; text-decoration: none; padding: 10px 0; }
+
+.page a.button { display: inline-block; border-radius: 999px; font-weight: 600; text-decoration: none; padding: 14px 28px; }
+.page a.solid { background: #9e1b1b; color: #fff8ee; }
+.page a.light { background: #fff3df; color: #8f1818; }
+.page a.outline { border: 1px solid #f1c98f; color: #fff3df; padding-top: 13px; padding-bottom: 13px; }
+
+.hero { display: flex; flex-wrap: wrap; background: #8f1818; color: #fff3df; }
+.heroText { flex: 1 1 440px; min-width: 0; box-sizing: border-box; padding: clamp(28px, 6vw, 96px) clamp(20px, 5vw, 80px); display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+.page .hero h1 { font-size: clamp(40px, 5.4vw, 74px); line-height: 1.08; }
+.status { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+.dotOpen, .dotClosed { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #7ddc8a; }
+.dotClosed { background: #f5c654; }
+.page p.lead { font-size: 18px; max-width: 460px; color: #fbe3c4; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.rating { font-size: 15px; color: #fbe3c4; padding-top: 22px; border-top: 1px solid rgba(255, 243, 223, 0.25); }
+.rating strong { font-family: var(--font-display-site), Georgia, serif; font-size: 34px; font-weight: 500; color: #f5c654; margin-right: 6px; }
+.heroPhoto { flex: 1.15 1 440px; position: relative; min-height: clamp(250px, 46vw, 640px); }
+.heroPhoto img, .wok img { object-fit: cover; }
+
+.sectionHead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+.page p.script { font-family: var(--font-script-site), cursive; font-size: 34px; color: #9e1b1b; line-height: 1; margin-bottom: 6px; }
+.seeAll { font-weight: 600; padding: 10px 0; }
+
+.menu { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); gap: 20px; }
+.feature { grid-row: span 2; position: relative; min-height: 440px; border-radius: 14px; overflow: hidden; }
+.feature img, .feature .noPhoto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.feature .dishText { position: absolute; left: 14px; right: 14px; bottom: 14px; background: #fffaf2; border-radius: 10px; }
+.dish { display: flex; flex-direction: column; background: #fffaf2; border-radius: 14px; overflow: hidden; }
+.dish img, .dish .noPhoto { display: block; width: 100%; height: 176px; object-fit: cover; }
+.noPhoto { background: #e3cda6; }
+.dishText { padding: 14px 18px; }
+.page .dishText h3 { font-size: 20px; }
+.page .feature h3 { font-size: 28px; }
+.page .dishText p { font-size: 14px; color: #5a4a3d; margin: 2px 0; }
+.dishText span { font-weight: 600; color: #9e1b1b; }
+.more { display: none; }
+
+.story { background: #1c1512; color: #fbeeda; }
+.storyInner { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-top: clamp(56px, 7vw, 104px); padding-bottom: clamp(56px, 7vw, 104px); }
+.storyText { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.page .storyText > p { color: #e8d8c2; max-width: 520px; font-size: 17px; }
+.words { display: flex; flex-wrap: wrap; border-top: 1px solid #4a3b31; }
+.words div { flex: 1 1 140px; padding: 18px 12px 0 0; }
+.words dt { font-family: var(--font-display-site), Georgia, serif; font-style: italic; font-size: 28px; color: #f5c654; }
+.words dd { font-size: 14px; color: #e8d8c2; }
+.wok { flex: 1 1 340px; position: relative; height: clamp(360px, 46vw, 560px); border-radius: 999px 999px 14px 14px; overflow: hidden; }
+
+.page .quotesTitle { margin-bottom: 32px; }
+.quotes { display: flex; flex-wrap: wrap; gap: 32px; }
+.quotes figure { flex: 1 1 280px; border-top: 2px solid #9e1b1b; padding-top: 20px; }
+.page .quotes blockquote { font-weight: 500; font-size: 20px; line-height: 1.5; }
+.quotes figcaption { margin-top: 14px; font-size: 14px; color: #5a4a3d; }
+
+.visit { background: #f1e1c4; }
+.visitInner { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
+.details { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+.details strong { display: block; font-weight: 600; }
+.details div a { display: block; padding: 6px 0; overflow-wrap: anywhere; }
+.page a.directions { color: #fff8ee; }
+.team { flex: 1.4 1 420px; min-width: 0; }
+.team img { display: block; width: 100%; height: auto; border-radius: 14px; }
+
+.footer { background: #8f1818; color: #fff3df; }
+.footerInner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding-top: 48px; padding-bottom: 48px; }
+.page p.wordmark { font-family: var(--font-script-site), cursive; font-size: 48px; line-height: 1; }
+.footerInner div { display: flex; flex-wrap: wrap; gap: 24px; font-weight: 500; }
+.page .footer a { color: #fff3df; padding: 10px 0; }
+.footer small { font-size: 14px; color: #fbe3c4; }
+
+/* Phone: the photo comes first, and dishes become round plates, two a row. */
+@media (max-width: 880px) {
+  .hero { flex-wrap: wrap-reverse; }
+}
+@media (max-width: 700px) {
+  .nav, .seeAll { display: none; }
+  .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; text-align: center; }
+  .feature, .dish { display: block; grid-row: auto; min-height: 0; background: none; border-radius: 0; overflow: visible; }
+  .feature img, .feature .noPhoto, .dish img, .dish .noPhoto { position: static; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; }
+  .feature .dishText { position: static; background: none; }
+  .dishText { padding: 12px 0 0; }
+  .page .dishText h3 { font-size: 19px; line-height: 1.3; }
+  .dishText p { display: none; }
+  .more { display: block; }
+  .page .more a { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 50%; background: #8f1818; color: #fff3df; text-decoration: none; font-family: var(--font-display-site), Georgia, serif; font-weight: 700; font-size: 24px; line-height: 1.25; }
+  .more p { margin-top: 12px; font-size: 14px; color: #5a4a3d; }
+}

@@ -1,11 +1,35 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 
+const MAIN_SITE = [{ type: "host" as const, value: "(www\\.)?hatgaocy\\.com" }];
+const ORDER_URL = "https://order.hatgaocy.com";
+
 const nextConfig: NextConfig = {
   // Going back to a tab seen in the last 30 seconds is instant. Saving
   // anything clears this (revalidatePath), and the kitchen board refetches as
   // soon as it opens.
   experimental: { staleTimes: { dynamic: 30 } },
+  // One deployment serves two addresses: hatgaocy.com is the restaurant's
+  // website, order.hatgaocy.com is ordering and admin. These rules only
+  // match the first, so they do nothing until that domain points here.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/", has: MAIN_SITE, destination: "/home" }], afterFiles: [], fallback: [] };
+  },
+  async redirects() {
+    return [
+      // Addresses from the old WordPress site that people or Google still use.
+      { source: "/about-us", has: MAIN_SITE, destination: "/#story", permanent: false },
+      { source: "/contact", has: MAIN_SITE, destination: "/#visit", permanent: false },
+      { source: "/menu", has: MAIN_SITE, destination: ORDER_URL, permanent: false },
+      // Ordering and admin stay on one address, so carts and logins work.
+      {
+        source: "/:section(checkout|order|admin|terms|privacy)/:rest*",
+        has: MAIN_SITE,
+        destination: `${ORDER_URL}/:section/:rest*`,
+        permanent: false,
+      },
+    ];
+  },
   // Keep this file boring on purpose. Add config only when a real
   // requirement forces it (image domains, redirects, etc.) — see
   // docs/ARCHITECTURE.md for the reasoning behind minimal config.
