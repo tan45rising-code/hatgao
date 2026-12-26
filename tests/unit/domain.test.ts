@@ -105,6 +105,15 @@ import { verifyWoltWebhook } from "../../src/server/delivery/wolt/webhook.ts";
 import { DeliveryError } from "../../src/server/delivery/types.ts";
 import { refundableCents, refundProblem, refundStateFromCharge } from "../../src/server/payments/refund-rules.ts";
 import { parseDeliveryRules } from "../../src/server/pricing/delivery-rules.ts";
+import { addDays, isDay, periodRange, quarterEnding, rangeInstants } from "../../src/lib/report-period.ts";
+import {
+  buildPerformance,
+  buildStatement,
+  refundByRate,
+  saleByRate,
+  type PaymentRecord,
+} from "../../src/server/reports/calculate.ts";
+import { statementCsv } from "../../src/server/reports/csv.ts";
 
 // ---------------------------------------------------------------- harness --
 let passed = 0;
@@ -1316,6 +1325,218 @@ test("other database errors are not retried, and retries stop", async () => {
   calls = 0;
   await assert.rejects(retry(async () => { calls += 1; throw dropped(); }));
   assert.equal(calls, 3);
+});
+
+// ---------------------------------------------------------------- reports --
+section("Reports");
+
+const NICOSIA = "Asia/Nicosia";
+
+/** A live, collected order: €10.00 of food at 5% and €2.00 of cola at 19%. */
+function charged(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
+  return {
+    orderId: "o1",
+    orderNumber: "HG-0001",
+    livemode: true,
+    placedAt: new Date("2026-11-10T17:05:00Z"), // Tuesday 19:05 in Nicosia
+    chargedAt: new Date("2026-11-10T17:10:00Z"),
+    capturedCents: 1200,
+    refundedCents: 0,
+    deliveryFeeCents: 0,
+    discountCents: 0,
+    vatTotalCents: 80, // 48 on the food, 32 on the cola
+    updatedAt: new Date("2026-11-10T17:10:00Z"),
+    items: [
+      { name: "Beef Pho", menuNumber: 25, quantity: 1, lineTotalCents: 1000, vatRateBps: 500 },
+      { name: "Coca-Cola", menuNumber: null, quantity: 1, lineTotalCents: 200, vatRateBps: 1900 },
+    ],
+    refundTotals: [],
+    ...overrides,
+  };
+}
+
+const Q4 = rangeInstants(quarterEnding("2026-12"), NICOSIA);
+
+test("periods are calendar days, Monday to Sunday and whole months", () => {
+  assert.deepEqual(periodRange("today", "2026-12-26"), { from: "2026-12-26", to: "2026-12-26" });
+  assert.deepEqual(periodRange("week", "2026-12-26"), { from: "2026-12-21", to: "2026-12-27" });
+  assert.deepEqual(periodRange("month", "2028-02-10"), { from: "2028-02-01", to: "2028-02-29" });
+  assert.deepEqual(periodRange("custom", "2026-12-26", { from: "2026-12-20", to: "2026-12-01" }), {
+    from: "2026-12-01",
+    to: "2026-12-20",
+  });
+  assert.equal(isDay("2026-02-31"), false);
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("a quarter can end in any month, including across a year end", () => {
+  assert.deepEqual(quarterEnding("2027-02"), { from: "2026-12-01", to: "2027-02-28" });
+  assert.deepEqual(quarterEnding("2026-12"), { from: "2026-10-01", to: "2026-12-31" });
+});
+
+test("periods start and end at Nicosia midnight, summer and winter", () => {
+  const winter = rangeInstants({ from: "2026-12-26", to: "2026-12-26" }, NICOSIA);
+  assert.equal(winter.start.toISOString(), "2026-12-25T22:00:00.000Z");
+  assert.equal(winter.end.toISOString(), "2026-12-26T22:00:00.000Z");
+  const summer = rangeInstants({ from: "2026-07-01", to: "2026-07-01" }, NICOSIA);
+  assert.equal(summer.start.toISOString(), "2026-06-30T21:00:00.000Z");
+});
+
+test("a sale is split by the VAT rate saved on each line", () => {
+  const sale = saleByRate(charged());
+  assert.deepEqual(sale.rates, [
+    { rateBps: 500, grossCents: 1000, vatCents: 48 },
+    { rateBps: 1900, grossCents: 200, vatCents: 32 },
+  ]);
+  assert.deepEqual(sale.problems, []);
+});
+
+test("the delivery fee keeps the rate it was charged at, old or new", () => {
+  for (const [rateBps, feeVat] of [[900, 33], [1900, 64]] as const) {
+    const sale = saleByRate(charged({ deliveryFeeCents: 400, capturedCents: 1600, vatTotalCents: 80 + feeVat }));
+    assert.deepEqual(sale.problems, []);
+    assert.equal(sale.rates.find((r) => r.rateBps === rateBps)?.grossCents, rateBps === 900 ? 400 : 600);
+  }
+});
+
+test("a discount is shared over the lines to the cent", () => {
+  const sale = saleByRate(charged({ discountCents: 101, capturedCents: 1099, vatTotalCents: 73 }));
+  assert.equal(sale.rates.reduce((s, r) => s + r.grossCents, 0), 1099);
+});
+
+test("figures that disagree with the order are flagged", () => {
+  assert.equal(saleByRate(charged({ capturedCents: 1100 })).problems.length, 1);
+  assert.equal(saleByRate(charged({ vatTotalCents: 79 })).problems.length, 1);
+});
+
+test("part refunds follow the sale's mix, and add up to exactly the sale", () => {
+  const sale = saleByRate(charged()).rates;
+  const half = refundByRate(sale, 600);
+  assert.deepEqual(half.map((r) => r.grossCents), [500, 100]);
+  for (const amount of [1, 7, 333, 1199]) {
+    assert.equal(refundByRate(sale, amount).reduce((s, r) => s + r.grossCents, 0), amount);
+  }
+  assert.deepEqual(refundByRate(sale, 1200), sale);
+});
+
+test("practice payments are left out, and unmarked ones are reported", () => {
+  const statement = buildStatement(
+    [charged(), charged({ livemode: false }), charged({ livemode: null, orderNumber: "HG-0009" })],
+    Q4,
+  );
+  assert.equal(statement.salesCount, 1);
+  assert.equal(statement.totals.total.grossCents, 1200);
+  assert.ok(statement.warnings[0]?.startsWith("HG-0009"));
+});
+
+test("the statement balances: net plus VAT is gross, and rates add to totals", () => {
+  const statement = buildStatement([charged(), charged({ orderNumber: "HG-0002" })], Q4);
+  assert.deepEqual(statement.totals.total, { grossCents: 2400, netCents: 2240, vatCents: 160 });
+  assert.equal(statement.rates.reduce((s, r) => s + r.total.grossCents, 0), 2400);
+  assert.equal(statement.entries.reduce((s, e) => s + e.grossCents, 0), 2400);
+});
+
+test("a refund counts in the quarter it was made, not the sale's", () => {
+  const refunded = charged({
+    chargedAt: new Date("2026-09-30T10:00:00Z"),
+    refundedCents: 1200,
+    refundTotals: [{ at: new Date("2026-10-02T10:00:00Z"), totalCents: 1200 }],
+  });
+  const q4 = buildStatement([refunded], Q4);
+  assert.equal(q4.totals.sales.grossCents, 0);
+  assert.deepEqual(q4.totals.total, { grossCents: -1200, netCents: -1120, vatCents: -80 });
+  assert.equal(q4.refunds[0]?.earlierPeriod, true);
+
+  const q3 = buildStatement([refunded], rangeInstants(quarterEnding("2026-09"), NICOSIA));
+  assert.equal(q3.totals.total.grossCents, 1200);
+  assert.equal(q3.refunds.length, 0);
+});
+
+test("two part refunds then the rest give back exactly the sale's VAT", () => {
+  const at = (day: string) => new Date(`2026-11-${day}T10:00:00Z`);
+  const statement = buildStatement(
+    [
+      charged({
+        refundedCents: 1200,
+        refundTotals: [
+          { at: at("11"), totalCents: 100 },
+          { at: at("12"), totalCents: 100 }, // a repeated sync changes nothing
+          { at: at("13"), totalCents: 455 },
+          { at: at("14"), totalCents: 1200 },
+        ],
+      }),
+    ],
+    Q4,
+  );
+  assert.deepEqual(statement.refunds.map((r) => r.amountCents), [100, 355, 745]);
+  assert.deepEqual(statement.totals.total, { grossCents: 0, netCents: 0, vatCents: 0 });
+});
+
+test("a bounced refund is put back, and an undated one is flagged", () => {
+  const bounced = buildStatement(
+    [
+      charged({
+        refundTotals: [
+          { at: new Date("2026-11-11T10:00:00Z"), totalCents: 300 },
+          { at: new Date("2026-11-12T10:00:00Z"), totalCents: 0 },
+        ],
+      }),
+    ],
+    Q4,
+  );
+  assert.equal(bounced.totals.total.grossCents, 1200);
+  const undated = buildStatement([charged({ refundedCents: 200 })], Q4);
+  assert.equal(undated.totals.refunds.grossCents, 200);
+  assert.equal(undated.warnings.length, 1);
+});
+
+test("performance counts orders, average, dishes and busy times", () => {
+  const fullyRefunded = charged({
+    orderNumber: "HG-0003",
+    refundedCents: 1200,
+    refundTotals: [{ at: new Date("2026-11-11T10:00:00Z"), totalCents: 1200 }],
+  });
+  const report = buildPerformance(
+    [charged(), charged({ orderNumber: "HG-0002" }), fullyRefunded, charged({ livemode: false })],
+    Q4,
+    NICOSIA,
+  );
+  assert.equal(report.salesCents, 3600);
+  assert.equal(report.refundsCents, 1200);
+  assert.equal(report.netCents, 2400);
+  assert.equal(report.orderCount, 2);
+  assert.equal(report.averageCents, 1200);
+  assert.deepEqual(report.bestSellers[0], { name: "Beef Pho", menuNumber: 25, quantity: 2, salesCents: 2000 });
+  assert.equal(report.weekdays[1]?.orders, 2); // Tuesday
+  assert.deepEqual(report.hours, [{ hour: 19, orders: 2, salesCents: 2400 }]);
+});
+
+test("performance and the statement agree on the same period", () => {
+  const records = [charged(), charged({ refundedCents: 250, refundTotals: [{ at: new Date("2026-11-20T10:00:00Z"), totalCents: 250 }] })];
+  const performance = buildPerformance(records, Q4, NICOSIA);
+  const statement = buildStatement(records, Q4);
+  assert.equal(performance.salesCents, statement.totals.sales.grossCents);
+  assert.equal(performance.refundsCents, statement.totals.refunds.grossCents);
+  assert.equal(performance.netCents, statement.totals.total.grossCents);
+});
+
+test("an empty period gives zeros, not errors", () => {
+  const performance = buildPerformance([], Q4, NICOSIA);
+  assert.equal(performance.averageCents, 0);
+  assert.deepEqual(performance.hours, []);
+  assert.deepEqual(buildStatement([], Q4).totals.total, { grossCents: 0, netCents: 0, vatCents: 0 });
+});
+
+test("the CSV carries the trader, the totals and negative refunds", () => {
+  const range = quarterEnding("2026-12");
+  const statement = buildStatement(
+    [charged({ refundedCents: 1200, refundTotals: [{ at: new Date("2026-11-11T10:00:00Z"), totalCents: 1200 }] })],
+    Q4,
+  );
+  const csv = statementCsv(statement, range, NICOSIA);
+  assert.ok(csv.includes("VAT number,CY01344367V"));
+  assert.ok(csv.includes("Total,12.00,11.20,0.80,12.00,11.20,0.80,0.00,0.00,0.00"));
+  assert.ok(csv.includes("2026-11-11,12:00,refund,HG-0001,2026-11-10,5%,-10.00,-9.52,-0.48"));
 });
 
 // ------------------------------------------------------------------ report --

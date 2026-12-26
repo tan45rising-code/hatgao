@@ -12,6 +12,7 @@ import type { StaffRole } from "@prisma/client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ChartColumn,
   ClipboardList,
   Clock,
   History,
@@ -31,6 +32,7 @@ const HISTORY = { href: "/admin/history", label: "Past orders", icon: History };
 const OWNER_LINKS = [
   ORDERS,
   HISTORY,
+  { href: "/admin/reports", label: "Reports", icon: ChartColumn },
   PRODUCTS,
   { href: "/admin/menu", label: "Categories", icon: LayoutGrid },
   { href: "/admin/menu/modifier-groups", label: "Modifier groups", icon: ListChecks },
@@ -87,7 +89,7 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-stone-200 bg-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-stone-200 bg-white lg:flex print:hidden!">
         <div className="px-6 py-6">{brand}</div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3">{links.map(sideLink)}</nav>
         <div className="border-t border-stone-200 p-3">
@@ -98,12 +100,12 @@ export function AdminNav({ role, name, signOut }: { role: StaffRole; name: strin
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white px-4 py-2 lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white px-4 py-2 lg:hidden print:hidden">
         {brand}
         {signOut}
       </header>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         {moreOpen && <nav className="admin-sheet space-y-1 border-b border-stone-200 p-3">{more.map(sideLink)}</nav>}
         <nav className="flex">
           {tabs.map(({ href, label, icon: Icon }) => (
