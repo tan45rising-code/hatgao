@@ -105,7 +105,7 @@ import { verifyWoltWebhook } from "../../src/server/delivery/wolt/webhook.ts";
 import { DeliveryError } from "../../src/server/delivery/types.ts";
 import { refundableCents, refundProblem, refundStateFromCharge } from "../../src/server/payments/refund-rules.ts";
 import { parseDeliveryRules } from "../../src/server/pricing/delivery-rules.ts";
-import { addDays, isDay, periodRange, quarterEnding, rangeInstants } from "../../src/lib/report-period.ts";
+import { addDays, isDay, periodRange, quarterEnding, rangeInstants, vatQuarterEnd } from "../../src/lib/report-period.ts";
 import {
   buildPerformance,
   buildStatement,
@@ -1373,6 +1373,13 @@ test("periods are calendar days, Monday to Sunday and whole months", () => {
   });
   assert.equal(isDay("2026-02-31"), false);
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("VAT quarters end in March, June, September and December", () => {
+  assert.deepEqual(
+    ["2027-01", "2027-03", "2027-04", "2027-09", "2027-10", "2027-12"].map(vatQuarterEnd),
+    ["2027-03", "2027-03", "2027-06", "2027-09", "2027-12", "2027-12"],
+  );
 });
 
 test("a quarter can end in any month, including across a year end", () => {

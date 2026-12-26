@@ -66,10 +66,13 @@ export function periodRange(key: PeriodKey, today: string, custom: { from?: stri
   return { from: today, to: today };
 }
 
-/**
- * The three months ending with `month` ("YYYY-MM"). Picking the end month
- * works whichever months the business's VAT quarters fall on.
- */
+/** The business's VAT quarters end in March, June, September and December. */
+export function vatQuarterEnd(month: string): string {
+  const [year = 0, number = 0] = month.split("-").map(Number);
+  return `${year}-${String(Math.ceil(number / 3) * 3).padStart(2, "0")}`;
+}
+
+/** The three months ending with `month` ("YYYY-MM"). */
 export function quarterEnding(month: string): DateRange {
   return { from: `${addMonths(month, -2)}-01`, to: lastDayOfMonth(month) };
 }

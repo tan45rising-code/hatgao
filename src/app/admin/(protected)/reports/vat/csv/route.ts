@@ -1,7 +1,7 @@
 /** The CSV download for the VAT statement. Owner only. */
 
 import { auth } from "@/auth";
-import { isMonth, localDay, quarterEnding, rangeInstants } from "@/lib/report-period";
+import { isMonth, localDay, quarterEnding, rangeInstants, vatQuarterEnd } from "@/lib/report-period";
 import { canAccess, needsTwoFactorSetup } from "@/server/auth/session";
 import { buildStatement } from "@/server/reports/calculate";
 import { statementCsv } from "@/server/reports/csv";
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
 
   const { timezone } = await getSettings();
   const end = new URL(request.url).searchParams.get("end");
-  const range = quarterEnding(isMonth(end) ? end : localDay(new Date(), timezone).slice(0, 7));
+  const range = quarterEnding(vatQuarterEnd(isMonth(end) ? end : localDay(new Date(), timezone).slice(0, 7)));
   const window = rangeInstants(range, timezone);
   const statement = buildStatement(await loadPaymentRecords(window), window);
 

@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { addMonths, isMonth, localDay, quarterEnding, rangeInstants } from "@/lib/report-period";
+import { addMonths, isMonth, localDay, quarterEnding, rangeInstants, vatQuarterEnd } from "@/lib/report-period";
 import { buildStatement } from "@/server/reports/calculate";
 import { loadPaymentRecords } from "@/server/reports/load";
 import { getSettings } from "@/server/settings/get-settings";
@@ -16,7 +16,8 @@ export default async function VatStatementPage({ searchParams }: { searchParams:
   const { timezone } = settings;
   const now = new Date();
   const today = localDay(now, timezone);
-  const endMonth = isMonth(end) ? end : today.slice(0, 7);
+  const currentQuarter = vatQuarterEnd(today.slice(0, 7));
+  const endMonth = isMonth(end) ? vatQuarterEnd(end) : currentQuarter;
   const range = quarterEnding(endMonth);
   const window = rangeInstants(range, timezone);
   const statement = buildStatement(await loadPaymentRecords(window), window);
@@ -27,8 +28,8 @@ export default async function VatStatementPage({ searchParams }: { searchParams:
   const monthName = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
   const quarterName = (month: string) =>
     `${monthName.format(new Date(`${addMonths(month, -2)}-01`))} to ${monthName.format(new Date(`${month}-01`))}`;
-  // Two years back, plus whatever an old link asks for.
-  const months = Array.from({ length: 24 }, (_, i) => addMonths(today.slice(0, 7), -i));
+  // Two years of quarters, plus whatever an old link asks for.
+  const months = Array.from({ length: 8 }, (_, i) => addMonths(currentQuarter, -3 * i));
   if (!months.includes(endMonth)) months.push(endMonth);
 
   return (
@@ -37,7 +38,7 @@ export default async function VatStatementPage({ searchParams }: { searchParams:
         <PageHeader
           title="VAT statement"
           back={{ href: "/admin/reports", label: "Reports" }}
-          description="Pick the three months your VAT return covers."
+          description="Pick the quarter your VAT return covers."
         />
         <form key={endMonth} className="mb-3 flex items-end gap-2">
           <div className="min-w-0 flex-1">
