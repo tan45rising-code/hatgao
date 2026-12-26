@@ -39,6 +39,7 @@ import {
 } from "@/app/(customer)/checkout/actions";
 import type { CartLineInput } from "@/server/pricing/order-total";
 import { CheckoutPaymentForm } from "./checkout-payment-form";
+import { CheckoutWalletButtons } from "./checkout-wallet-buttons";
 import type { Pin } from "./delivery-map";
 
 const DeliveryMap = dynamic(() => import("./delivery-map"), {
@@ -79,6 +80,7 @@ export function CheckoutWizard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [goingBack, setGoingBack] = useState(false);
+  const [walletButtons, setWalletButtons] = useState({ applePay: false, googlePay: false });
 
   const [fulfilmentType, setFulfilmentType] = useState<"DELIVERY" | "PICKUP">(
     deliveryOffered ? "DELIVERY" : "PICKUP",
@@ -204,6 +206,7 @@ export function CheckoutWizard({
 
     setClientSecret(null);
     setPublicToken(null);
+    setWalletButtons({ applePay: false, googlePay: false });
     setStep("details");
     setGoingBack(false);
   }
@@ -224,8 +227,27 @@ export function CheckoutWizard({
           <ArrowLeft className="h-4 w-4" />
           {goingBack ? "Please wait…" : "Edit details"}
         </button>
+        {/* target="_blank": Stripe Elements loses its mounted state if the
+            customer navigates away and back, so these open in a new tab. */}
+        <p className="mb-4 text-center text-xs text-hg-brown/60">
+          By paying, you agree to our{" "}
+          <Link className="underline" href="/terms" target="_blank">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link className="underline" href="/privacy" target="_blank">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+        <Elements
+          stripe={stripePromise}
+          options={{ clientSecret, appearance: { variables: { borderRadius: "24px" } } }}
+        >
+          <CheckoutWalletButtons publicToken={publicToken} onAvailable={setWalletButtons} />
+        </Elements>
         <Elements stripe={stripePromise} options={{ clientSecret }}>
-          <CheckoutPaymentForm publicToken={publicToken} />
+          <CheckoutPaymentForm publicToken={publicToken} walletButtons={walletButtons} />
         </Elements>
       </div>
     );

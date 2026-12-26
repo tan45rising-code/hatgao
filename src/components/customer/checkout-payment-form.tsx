@@ -1,10 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 
-export function CheckoutPaymentForm({ publicToken }: { publicToken: string }) {
+export function CheckoutPaymentForm({
+  publicToken,
+  walletButtons,
+}: {
+  publicToken: string;
+  walletButtons: { applePay: boolean; googlePay: boolean };
+}) {
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
@@ -41,6 +46,14 @@ export function CheckoutPaymentForm({ publicToken }: { publicToken: string }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <PaymentElement
+        // A wallet with its own button above isn't repeated here. One whose
+        // button didn't appear stays, so a failure there can't remove it.
+        options={{
+          wallets: {
+            applePay: walletButtons.applePay ? "never" : "auto",
+            googlePay: walletButtons.googlePay ? "never" : "auto",
+          },
+        }}
         onLoadError={(e) => setLoadError(e.error.message ?? "Payment form failed to load.")}
       />
       {loadError && (
@@ -49,20 +62,6 @@ export function CheckoutPaymentForm({ publicToken }: { publicToken: string }) {
         </p>
       )}
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-      <p className="text-center text-xs text-hg-brown/60">
-        {/* target="_blank": this sits inside the payment step, and Stripe
-            Elements loses its mounted state if the customer navigates away
-            and back — opening in a new tab keeps their card details typed. */}
-        By paying, you agree to our{" "}
-        <Link className="underline" href="/terms" target="_blank">
-          Terms
-        </Link>{" "}
-        and{" "}
-        <Link className="underline" href="/privacy" target="_blank">
-          Privacy Policy
-        </Link>
-        .
-      </p>
       <button
         type="submit"
         disabled={!stripe || submitting || !!loadError}
