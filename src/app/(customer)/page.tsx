@@ -1,9 +1,16 @@
 import { getPublicMenu } from "@/server/menu/public-menu";
 import { getMostOrderedProducts } from "@/server/menu/most-ordered";
+import { isDeliveryOffered } from "@/server/delivery/availability";
+import { getSettings } from "@/server/settings/get-settings";
 import { MenuBrowser } from "@/components/customer/menu-browser";
+import { DeliveryNotice } from "@/components/customer/delivery-notice";
 
 export default async function MenuPage() {
-  const [categories, mostOrdered] = await Promise.all([getPublicMenu(), getMostOrderedProducts()]);
+  const [categories, mostOrdered, settings] = await Promise.all([
+    getPublicMenu(),
+    getMostOrderedProducts(),
+    getSettings(),
+  ]);
 
   if (categories.length === 0) {
     return (
@@ -15,5 +22,10 @@ export default async function MenuPage() {
     );
   }
 
-  return <MenuBrowser categories={categories} mostOrdered={mostOrdered} />;
+  return (
+    <>
+      {!isDeliveryOffered(settings) && <DeliveryNotice />}
+      <MenuBrowser categories={categories} mostOrdered={mostOrdered} />
+    </>
+  );
 }

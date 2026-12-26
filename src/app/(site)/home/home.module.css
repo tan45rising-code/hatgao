@@ -21,6 +21,9 @@
 .page a.light { background: #fff3df; color: #8f1818; }
 .page a.outline { border: 1px solid #f1c98f; color: #fff3df; padding-top: 13px; padding-bottom: 13px; }
 
+.page p.notice { background: #1c1512; color: #fff3df; text-align: center; font-size: 15px; padding: 12px 16px; }
+.notice strong { color: #f5c654; font-weight: 600; }
+
 .hero { display: flex; flex-wrap: wrap; background: #8f1818; color: #fff3df; }
 .heroText { flex: 1 1 440px; min-width: 0; box-sizing: border-box; padding: clamp(28px, 6vw, 96px) clamp(20px, 5vw, 80px); display: flex; flex-direction: column; justify-content: center; gap: 26px; }
 .page .hero h1 { font-size: clamp(40px, 5.4vw, 74px); line-height: 1.08; }

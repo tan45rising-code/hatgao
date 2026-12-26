@@ -96,5 +96,6 @@ export async function updateSettingsAction(formData: FormData): Promise<FormResu
   });
 
   revalidatePath("/admin/settings");
+  revalidatePath("/"); // the menu page shows whether delivery is offered
   return { ok: true, message: "Settings saved." };
 }
