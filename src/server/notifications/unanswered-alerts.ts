@@ -10,7 +10,12 @@ import { Resend } from "resend";
 import { recordAuditLog } from "@/server/audit/log";
 import { prisma } from "@/server/db";
 import { err, logger } from "@/server/logging/logger";
-import { createUnansweredAlerts, type AlertMail, type AlertStore } from "@/server/notifications/unanswered-alert";
+import {
+  alreadySent,
+  createUnansweredAlerts,
+  type AlertMail,
+  type AlertStore,
+} from "@/server/notifications/unanswered-alert";
 import { getSettings } from "@/server/settings/get-settings";
 
 const SCHEDULED = "UNANSWERED_ALERT_SCHEDULED";
@@ -49,7 +54,7 @@ const mail: AlertMail = {
   },
   async cancel(id) {
     const result = await resend().emails.cancel(id);
-    if (result.error) throw new Error(result.error.message);
+    if (result.error && !alreadySent(result.error.message)) throw new Error(result.error.message);
   },
 };
 

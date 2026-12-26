@@ -9,7 +9,7 @@
 
 import assert from "node:assert/strict";
 
-import { createDroppedRetry } from "../../src/server/db-retry.ts";
+import { createDroppedRetry, withConnectTimeout } from "../../src/server/db-retry.ts";
 
 import {
   formatCents,
@@ -115,6 +115,7 @@ import {
 } from "../../src/server/reports/calculate.ts";
 import { statementCsv } from "../../src/server/reports/csv.ts";
 import {
+  alreadySent,
   createUnansweredAlerts,
   type AlertEmail,
   type AlertOrder,
@@ -1586,12 +1587,12 @@ function alertWorld(options: { canCancel?: boolean; failSecond?: boolean; answer
   return { alerts, order, queued, cancelled, errors, saved };
 }
 
-test("a new order queues an email at 5 and at 10 minutes", async () => {
+test("the 5 and 10 minute emails are queued a minute early", async () => {
   const world = alertWorld();
   await world.alerts.schedule("o1");
   assert.deepEqual(
     world.queued.map((e) => e.sendAt.toISOString()),
-    ["2026-12-26T17:05:00.000Z", "2026-12-26T17:10:00.000Z"],
+    ["2026-12-26T17:04:00.000Z", "2026-12-26T17:09:00.000Z"],
   );
   assert.ok(world.queued[0]!.text.includes("HG-0001 (collection, 3 items, €24.50) came in at 19:00"));
   assert.ok(world.queued[1]!.subject.startsWith("URGENT"));
@@ -1631,6 +1632,24 @@ test("a mail failure is logged, not thrown, and what was queued is remembered", 
   await world.alerts.schedule("o1");
   assert.deepEqual(world.saved, ["email-1"]);
   assert.equal(world.errors.length, 1);
+});
+
+test("cancelling an email that already went out is not an error", () => {
+  assert.equal(alreadySent("Email is not scheduled"), true);
+  assert.equal(alreadySent("This API key is restricted to only send emails"), false);
+});
+
+// --------------------------------------------------------- database waking up --
+section("Waiting for a sleeping database");
+
+test("the database is given 15 seconds to wake", () => {
+  assert.equal(withConnectTimeout("postgresql://h/db?sslmode=require"), "postgresql://h/db?sslmode=require&connect_timeout=15");
+  assert.equal(withConnectTimeout("postgresql://h/db"), "postgresql://h/db?connect_timeout=15");
+});
+
+test("a timeout already in the address is left alone", () => {
+  assert.equal(withConnectTimeout("postgresql://h/db?connect_timeout=30"), "postgresql://h/db?connect_timeout=30");
+  assert.equal(withConnectTimeout(undefined), undefined);
 });
 
 // ------------------------------------------------------------------ report --

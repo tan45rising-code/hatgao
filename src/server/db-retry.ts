@@ -6,6 +6,15 @@
  * the line dropped.
  */
 
+/**
+ * Neon puts an idle database to sleep, and waking it can take longer than the
+ * 5 seconds Prisma waits by default, which fails the whole page.
+ */
+export function withConnectTimeout(url: string | undefined, seconds = 15): string | undefined {
+  if (!url || /[?&]connect_timeout=/.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}connect_timeout=${seconds}`;
+}
+
 export function isDroppedConnection(error: unknown): boolean {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
   return code === "P1017" || /Server has closed the connection/.test(message ?? "");

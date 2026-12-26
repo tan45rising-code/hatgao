@@ -18,10 +18,16 @@
  */
 
 import { prisma } from "@/server/db";
+import { err, logger } from "@/server/logging/logger";
 
 export async function syncExpiredAvailability(): Promise<void> {
-  await prisma.product.updateMany({
-    where: { availableAgainAt: { lte: new Date() } },
-    data: { isAvailable: true, availableAgainAt: null },
-  });
+  try {
+    await prisma.product.updateMany({
+      where: { availableAgainAt: { lte: new Date() } },
+      data: { isAvailable: true, availableAgainAt: null },
+    });
+  } catch (error) {
+    // Housekeeping: it runs again on the next view, so the page must not fail.
+    logger.error("Could not put sold-out dishes back on sale", { error: err(error) });
+  }
 }

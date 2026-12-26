@@ -9,7 +9,7 @@
  */
 
 import { PrismaClient } from "@prisma/client";
-import { createDroppedRetry } from "./db-retry";
+import { createDroppedRetry, withConnectTimeout } from "./db-retry";
 
 const READS = new Set([
   "findUnique",
@@ -24,7 +24,7 @@ const READS = new Set([
 
 /** Reads that hit a dropped connection are tried again (see db-retry.ts). */
 function createClient(): PrismaClient {
-  const client = new PrismaClient();
+  const client = new PrismaClient({ datasourceUrl: withConnectTimeout(process.env.DATABASE_URL) });
   const retry = createDroppedRetry(() => client.$disconnect());
   return client.$extends({
     query: {

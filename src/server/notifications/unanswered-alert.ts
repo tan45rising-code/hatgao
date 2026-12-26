@@ -47,6 +47,20 @@ export type AlertDeps = {
   onError: (message: string, error: unknown) => void;
 };
 
+/**
+ * Queued emails reached the inbox about 2 minutes late, so each is queued this
+ * much before the minute it names.
+ */
+const SEND_EARLY_MINUTES = 1;
+
+/**
+ * The mail service's answer when an email has already gone out. Normal for an
+ * order answered after an alert was sent, so not worth reporting.
+ */
+export function alreadySent(message: string): boolean {
+  return /not scheduled/i.test(message);
+}
+
 export function alertEmails(
   orderId: string,
   order: AlertOrder,
@@ -77,7 +91,7 @@ export function alertEmails(
       "Check the tablet is on, online and showing Orders.",
       "The customer's card is only on hold. Nothing is charged until you accept.",
     ].join("\n"),
-    sendAt: new Date(placedAt.getTime() + minutes * 60_000),
+    sendAt: new Date(placedAt.getTime() + Math.max(0, minutes - SEND_EARLY_MINUTES) * 60_000),
     key: `unanswered-${orderId}-${stage}`,
   }));
 }
