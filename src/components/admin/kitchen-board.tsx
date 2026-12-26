@@ -5,7 +5,7 @@
  * every `PLACED` order has been Accepted or Rejected, and exposes the one
  * contextual action each order card needs.
  *
- * Audio: `public/sounds/kitchen-alert.m4a` (Tan's own alert sound), looped
+ * Audio: `public/sounds/kitchen-alert.m4a` ("Sparkle", chosen by Tan), looped
  * natively via the `<audio loop>` element rather than a JS interval —
  * simpler than the earlier synthesized-beep version, which had to
  * re-trigger itself on a timer since a Web Audio oscillator is a one-shot.
