@@ -1375,11 +1375,16 @@ test("periods are calendar days, Monday to Sunday and whole months", () => {
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
 });
 
-test("VAT quarters end in March, June, September and December", () => {
-  assert.deepEqual(
-    ["2027-01", "2027-03", "2027-04", "2027-09", "2027-10", "2027-12"].map(vatQuarterEnd),
-    ["2027-03", "2027-03", "2027-06", "2027-09", "2027-12", "2027-12"],
-  );
+test("VAT quarters end in April, July, October and January", () => {
+  const months = Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}`);
+  assert.deepEqual(months.map(vatQuarterEnd), [
+    "2027-01",
+    "2027-04", "2027-04", "2027-04",
+    "2027-07", "2027-07", "2027-07",
+    "2027-10", "2027-10", "2027-10",
+    "2028-01", "2028-01",
+  ]);
+  assert.deepEqual(quarterEnding(vatQuarterEnd("2026-12")), { from: "2026-11-01", to: "2027-01-31" });
 });
 
 test("a quarter can end in any month, including across a year end", () => {

@@ -66,10 +66,11 @@ export function periodRange(key: PeriodKey, today: string, custom: { from?: stri
   return { from: today, to: today };
 }
 
-/** The business's VAT quarters end in March, June, September and December. */
+/** The business's VAT quarters end in April, July, October and January. */
 export function vatQuarterEnd(month: string): string {
-  const [year = 0, number = 0] = month.split("-").map(Number);
-  return `${year}-${String(Math.ceil(number / 3) * 3).padStart(2, "0")}`;
+  const number = Number(month.slice(5));
+  // November and December run on into next January.
+  return addMonths(month, Math.ceil((number - 1) / 3) * 3 + 1 - number);
 }
 
 /** The three months ending with `month` ("YYYY-MM"). */
