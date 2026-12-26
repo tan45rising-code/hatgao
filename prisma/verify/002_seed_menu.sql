@@ -199,7 +199,7 @@ INSERT INTO products (id, "categoryId", "menuNumber", name, slug, description, "
   ('p-063','cat-duck',63,'Sweet and Sour Duck','sweet-and-sour-duck','Duck, bell pepper, carrot, pineapple, sweet and sour sauce',1000,500,20)
 ON CONFLICT DO NOTHING;
 
--- SOFT DRINKS (9% VAT)
+-- SOFT DRINKS (19% VAT; water 9%)
 INSERT INTO products (id, "categoryId", name, slug, "priceCents", "vatRateBps", "sortOrder") VALUES
   ('p-101','cat-soft-drinks','Coca-Cola','coca-cola',      200,1900,10),
   ('p-102','cat-soft-drinks','Fanta','fanta',              200,1900,20),
@@ -207,13 +207,13 @@ INSERT INTO products (id, "categoryId", name, slug, "priceCents", "vatRateBps", 
   ('p-104','cat-soft-drinks','Ice Tea','ice-tea',          200,1900,40),
   ('p-105','cat-soft-drinks','Soda','soda',                200,1900,50),
   ('p-106','cat-soft-drinks','Bitter Lemon','bitter-lemon',200,1900,60),
-  ('p-107','cat-soft-drinks','Water','water',              100,1900,70)
+  ('p-107','cat-soft-drinks','Water','water',              100,900,70)
 ON CONFLICT DO NOTHING;
 
 -- JUICES (9% VAT)
 INSERT INTO products (id, "categoryId", name, slug, "priceCents", "vatRateBps", "sortOrder") VALUES
-  ('p-108','cat-juices','Apple Juice','apple-juice',   200,1900,10),
-  ('p-109','cat-juices','Orange Juice','orange-juice', 200,1900,20)
+  ('p-108','cat-juices','Apple Juice','apple-juice',   200,900,10),
+  ('p-109','cat-juices','Orange Juice','orange-juice', 200,900,20)
 ON CONFLICT DO NOTHING;
 
 -- BEERS — 19% VAT (alcohol is standard-rated), and CRITICALLY:

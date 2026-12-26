@@ -17,10 +17,11 @@
 import type { Cents } from "@/lib/money";
 
 /**
- * VAT inside the delivery fee. ASSUMPTION, not confirmed: 19% (standard
- * rate). Too high is safer than too low until Tan's accountant answers.
+ * VAT inside the delivery fee charged to the customer: 9%, the owner's
+ * decision (2026-12-26). Not yet confirmed by the accountant. Wolt's own
+ * invoices to Hat Gao carry 19%, which is a purchase and not this.
  */
-export const DELIVERY_FEE_VAT_BPS = 1900;
+export const DELIVERY_FEE_VAT_BPS = 900;
 
 export type DeliveryPricingRuleType =
   | "FLAT_FEE"
