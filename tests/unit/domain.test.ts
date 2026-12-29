@@ -1227,7 +1227,7 @@ test("a moved map pin is what Wolt is asked to deliver to", async () => {
 });
 
 test("Wolt gets one parcel per order line, priced per item", async () => {
-  let sent: { parcels?: unknown } = {};
+  let sent: { parcels?: unknown; order_number?: unknown } = {};
   const provider = createWoltProvider(async (_method, _path, body) => {
     sent = body as typeof sent;
     return { id: "d1", wolt_order_reference_id: "w1", tracking: { url: "u" }, price: { amount: 700, currency: "EUR" }, pickup: {}, dropoff: {} };
@@ -1242,12 +1242,13 @@ test("Wolt gets one parcel per order line, priced per item", async () => {
     ],
     support: { phone: "22002235" },
     reference: "order-id",
-    orderNumber: "HG-1",
+    orderNumber: "HG-7478",
   });
   assert.deepEqual(sent.parcels, [
-    { count: 1, description: "Summer Rolls, Chicken", identifier: "HG-1-1", price: { amount: 500, currency: "EUR" } },
-    { count: 3, description: "Chicken Rice, Fried rice", identifier: "HG-1-2", price: { amount: 900, currency: "EUR" } },
+    { count: 1, description: "Summer Rolls, Chicken", identifier: "HG-7478-1", price: { amount: 500, currency: "EUR" } },
+    { count: 3, description: "Chicken Rice, Fried rice", identifier: "HG-7478-2", price: { amount: 900, currency: "EUR" } },
   ]);
+  assert.equal(sent.order_number, "478");
 });
 
 test("flat and floor numbers are labelled for the courier", () => {

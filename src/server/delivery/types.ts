@@ -39,7 +39,7 @@ export type CreateDeliveryRequest = {
   support: { phone: string; email?: string; url?: string };
   /** Our order id. Wolt returns the same delivery if it has seen this before. */
   reference: string;
-  /** Short code the courier reads out at the counter. */
+  /** Our order number. The courier is given its last 3 digits. */
   orderNumber: string;
 };
 

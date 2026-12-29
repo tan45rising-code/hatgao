@@ -1,6 +1,7 @@
 /** Wolt Drive, venueful flow: our fixed kitchen is a pre-registered venue. */
 
 import { z } from "zod";
+import { courierCode } from "@/lib/courier-code";
 import { DeliveryError, type DeliveryProvider } from "@/server/delivery/types";
 import type { WoltRequest } from "@/server/delivery/wolt/client";
 
@@ -90,7 +91,7 @@ export function createWoltProvider(request: WoltRequest, venueId: string): Deliv
           ...(input.support.url ? { url: input.support.url } : {}),
         },
         merchant_order_reference_id: input.reference,
-        order_number: input.orderNumber,
+        order_number: courierCode(input.orderNumber),
       });
       const data = parse(deliverySchema, raw);
       return {

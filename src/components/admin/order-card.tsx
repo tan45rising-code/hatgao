@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { courierCode } from "@/lib/courier-code";
 import { formatCents } from "@/lib/money";
 import type { KitchenOrderSummary } from "@/server/orders/list-active";
 import type { OrderStatus } from "@/server/orders/state-machine";
@@ -117,6 +118,7 @@ export function OrderCard({
             COURIER_DEAD.includes(order.delivery.status) ? "bg-red-100 text-red-900" : "bg-sky-50 text-sky-900"
           }`}
         >
+          <p className="text-base font-bold">Courier number: {courierCode(order.orderNumber)}</p>
           <p className="font-semibold">Delivery · {order.delivery.address}</p>
           <p>
             {COURIER_DEAD.includes(order.delivery.status)
