@@ -8,7 +8,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { readWoltConfig } from "@/server/delivery/config";
+import { readWoltWebhookSecret } from "@/server/delivery/config";
 import { applyDeliveryEvent } from "@/server/delivery/apply-webhook";
 import { verifyWoltWebhook, type DeliveryWebhookEvent } from "@/server/delivery/wolt/webhook";
 import { logger, err } from "@/server/logging/logger";
@@ -16,14 +16,14 @@ import { logger, err } from "@/server/logging/logger";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const config = readWoltConfig();
-  if (!config) return NextResponse.json({ error: "Delivery is not configured." }, { status: 503 });
+  const secret = readWoltWebhookSecret();
+  if (!secret) return NextResponse.json({ error: "Delivery is not configured." }, { status: 503 });
 
   let event: DeliveryWebhookEvent;
   try {
     const body = (await req.json()) as { token?: unknown };
     if (typeof body.token !== "string") throw new Error("Missing token.");
-    event = await verifyWoltWebhook(body.token, config.webhookSecret);
+    event = await verifyWoltWebhook(body.token, secret);
   } catch (caught) {
     logger.warn("Rejected a Wolt webhook", { error: err(caught) });
     return NextResponse.json({ error: "Invalid webhook." }, { status: 401 });
