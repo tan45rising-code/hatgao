@@ -10,7 +10,12 @@ import type { DeliveryPricingRule } from "@/server/pricing/delivery-fee";
 const cents = z.number().int().nonnegative();
 
 const ruleSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("FLAT_FEE"), priority: z.number(), feeCents: cents }),
+  z.object({
+    type: z.literal("FLAT_FEE"),
+    priority: z.number(),
+    feeCents: cents,
+    maxDistanceMetres: z.number().int().positive().optional(),
+  }),
   z.object({ type: z.literal("PASS_THROUGH"), priority: z.number() }),
   z.object({ type: z.literal("CAPPED_PASS_THROUGH"), priority: z.number(), capCents: cents }),
   z.object({ type: z.literal("FREE_ABOVE_THRESHOLD"), priority: z.number(), thresholdCents: cents }),

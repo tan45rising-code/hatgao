@@ -50,6 +50,13 @@ export default async function SettingsPage() {
           <Section title="Pickup">
             <Toggle label="Accepting pickup orders" name="pickupEnabled" checked={settings.pickupEnabled} />
             <Field label="Minimum order (€)" name="minOrderPickup" inputMode="decimal" defaultValue={euros(settings.minOrderPickupCents)} />
+            <Field
+              label="Collection discount (%)"
+              name="pickupDiscountPercent"
+              inputMode="decimal"
+              defaultValue={settings.pickupDiscountBps / 100}
+              hint="Taken off every online order the customer collects. 0 turns it off."
+            />
           </Section>
           <Section title="Delivery (Wolt)">
             <Toggle label="Accepting delivery orders" name="deliveryEnabled" checked={settings.deliveryEnabled} />

@@ -199,6 +199,8 @@ model Settings {
 
   minOrderDeliveryCents Int @default(1500) // €15.00
   minOrderPickupCents   Int @default(0)
+  /// Taken off the food when the customer collects. 1000 = 10%, 0 = no offer.
+  pickupDiscountBps     Int @default(0)
 
   /// Prep time drives the pickup estimate we send Wolt, which is what the
   /// Venue Lateness Fee (§2.14) is measured against. Round UP: quoting 30

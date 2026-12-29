@@ -23,10 +23,12 @@ const PREVIEW_COUNT = 8;
 export function CartDrawer({
   allProducts,
   popularProductIds,
+  offers,
   onSelectProduct,
 }: {
   allProducts: PublicProduct[];
   popularProductIds: ReadonlySet<string>;
+  offers: string[];
   onSelectProduct: (product: PublicProduct) => void;
 }) {
   const { cart, isDrawerOpen, closeDrawer, updateQuantity, removeLine } = useCart();
@@ -208,14 +210,15 @@ export function CartDrawer({
             </div>
 
             <div className="shrink-0 border-t border-hg-brown/10 bg-white px-5 py-4">
-              <div className="mb-3 flex items-center justify-between text-sm">
+              <div className="flex items-center justify-between text-sm">
                 <span className="text-hg-brown/70">Estimated total</span>
                 <span className="text-base font-semibold text-hg-ink">{formatCents(total)}</span>
               </div>
+              {offers.length > 0 && <p className="mt-1 text-xs font-medium text-hg-red">{offers.join(" · ")}</p>}
               <Link
                 href="/checkout"
                 onClick={closeDrawer}
-                className="block w-full rounded-full bg-hg-red px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-hg-red/90"
+                className="mt-3 block w-full rounded-full bg-hg-red px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-hg-red/90"
               >
                 Checkout
               </Link>

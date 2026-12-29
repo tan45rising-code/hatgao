@@ -1,4 +1,5 @@
 import { isDeliveryOffered } from "@/server/delivery/availability";
+import { pickupDiscountLabel } from "@/lib/offers";
 import { getSettings } from "@/server/settings/get-settings";
 import { CheckoutWizard } from "@/components/customer/checkout-wizard";
 import { DeliveryNotice } from "@/components/customer/delivery-notice";
@@ -25,6 +26,7 @@ export default async function CheckoutPage() {
           restaurantPhone={settings.phone}
           deliveryOffered={deliveryOffered}
           pickupOffered={settings.pickupEnabled}
+          pickupDiscountLabel={pickupDiscountLabel(settings.pickupDiscountBps)}
         />
       </div>
     </>

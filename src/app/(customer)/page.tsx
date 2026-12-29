@@ -3,6 +3,8 @@ import { getMostOrderedProducts } from "@/server/menu/most-ordered";
 import { isDeliveryOffered } from "@/server/delivery/availability";
 import { getSettings } from "@/server/settings/get-settings";
 import { MenuBrowser } from "@/components/customer/menu-browser";
+import { OfferStrip } from "@/components/customer/offer-strip";
+import { loadOfferLines } from "@/server/offers";
 import { DeliveryNotice } from "@/components/customer/delivery-notice";
 
 export default async function MenuPage() {
@@ -11,6 +13,8 @@ export default async function MenuPage() {
     getMostOrderedProducts(),
     getSettings(),
   ]);
+
+  const offers = await loadOfferLines(settings);
 
   if (categories.length === 0) {
     return (
@@ -25,7 +29,8 @@ export default async function MenuPage() {
   return (
     <>
       {!isDeliveryOffered(settings) && <DeliveryNotice />}
-      <MenuBrowser categories={categories} mostOrdered={mostOrdered} />
+      <OfferStrip offers={offers} />
+      <MenuBrowser categories={categories} mostOrdered={mostOrdered} offers={offers} />
     </>
   );
 }

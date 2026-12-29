@@ -165,8 +165,10 @@ Learned from staging:
 - Wolt honours `lat`/`lon` sent with a quote. The customer's map pin
   (MapLibre + OpenFreeMap, `delivery-map.tsx`) is saved on the order and
   must be sent again when booking, or Wolt re-guesses from the address.
-- The menu seed already holds delivery pricing rules (free over €25,
-  customer pays at most €4, refuse above €8 cost).
+- Delivery fees are rows in `delivery_pricing_rules` (2026-12-29): free from
+  €35, else €2 up to 4 km and €3 beyond, refused above €8 Wolt cost (~6 km).
+  Collection gets 10% off (`Settings.pickupDiscountBps`, in admin settings).
+  Website prices match the Wolt menu; change both together.
 
 Open: staging quotes €7.00 where the contract says €3.50; VAT on the
 delivery fee is assumed 19%; no rebooking if Wolt cancels after accept;
@@ -330,8 +332,6 @@ npm run db:seed          # load the menu (needs psql)
 
 Ask; don't assume.
 
-- Marketplace commission rate — needed to finalise the delivery pricing
-  economics. Still assumed at 30%.
 - The Wolt **marketplace** contract (separate from the Drive contract we
   have) — needs checking for a price parity clause before promotions are
   designed.

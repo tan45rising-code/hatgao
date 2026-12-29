@@ -95,6 +95,13 @@ DO $$ BEGIN
 END $$;
 
 DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'settings_pickup_discount_range') THEN
+    ALTER TABLE settings ADD CONSTRAINT settings_pickup_discount_range
+      CHECK ("pickupDiscountBps" BETWEEN 0 AND 5000);
+  END IF;
+END $$;
+
+DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_totals_nonneg') THEN
     ALTER TABLE orders ADD CONSTRAINT orders_totals_nonneg
       CHECK (

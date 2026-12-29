@@ -64,10 +64,13 @@ export function CheckoutWizard({
   restaurantPhone,
   deliveryOffered,
   pickupOffered,
+  pickupDiscountLabel,
 }: {
   restaurantPhone: string;
   deliveryOffered: boolean;
   pickupOffered: boolean;
+  /** "10% off", or null when there is no collection discount. */
+  pickupDiscountLabel: string | null;
 }) {
   const router = useRouter();
   const { cart } = useCart();
@@ -151,7 +154,7 @@ export function CheckoutWizard({
     void handleQuote(position);
   }
 
-  const [preview, setPreview] = useState<{ totalCents: number } | null>(null);
+  const [preview, setPreview] = useState<{ subtotalCents: number; discountCents: number; totalCents: number } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -163,7 +166,7 @@ export function CheckoutWizard({
     previewCartPricingAction(cartLines).then((result) => {
       if (cancelled) return;
       if (result.ok) {
-        setPreview({ totalCents: result.totalCents });
+        setPreview(result);
         setPreviewError(null);
       } else {
         setPreview(null);
@@ -295,6 +298,9 @@ export function CheckoutWizard({
               }`}
             >
               {type === "DELIVERY" ? "Delivery by Wolt" : "Collection"}
+              {type === "PICKUP" && pickupDiscountLabel && (
+                <span className="block text-xs font-medium text-hg-red">{pickupDiscountLabel}</span>
+              )}
             </button>
           ))}
         </div>
@@ -407,7 +413,19 @@ export function CheckoutWizard({
             </div>
             <div className="flex justify-between text-sm text-hg-brown/70">
               <span>Delivery by Wolt</span>
-              <span>{formatCents(quote.deliveryFeeCents)}</span>
+              <span>{quote.deliveryFeeCents === 0 ? "Free" : formatCents(quote.deliveryFeeCents)}</span>
+            </div>
+          </>
+        )}
+        {!isDelivery && preview && preview.discountCents > 0 && (
+          <>
+            <div className="flex justify-between text-sm text-hg-brown/70">
+              <span>Food</span>
+              <span>{formatCents(preview.subtotalCents)}</span>
+            </div>
+            <div className="flex justify-between text-sm text-hg-brown/70">
+              <span>Collection discount</span>
+              <span>-{formatCents(preview.discountCents)}</span>
             </div>
           </>
         )}

@@ -27,6 +27,7 @@ async function requireOwner() {
 const settingsSchema = z.object({
   pickupEnabled: z.coerce.boolean(),
   minOrderPickup: z.string().trim().min(1),
+  pickupDiscountPercent: z.string().trim().min(1).pipe(z.coerce.number().min(0).max(50)),
   deliveryEnabled: z.coerce.boolean(),
   minOrderDelivery: z.string().trim().min(1),
   largeOrderItemThreshold: z.coerce.number().int().positive(),
@@ -41,13 +42,14 @@ export async function updateSettingsAction(formData: FormData): Promise<FormResu
   const result = settingsSchema.safeParse({
     pickupEnabled: formData.get("pickupEnabled") === "on",
     minOrderPickup: formData.get("minOrderPickup"),
+    pickupDiscountPercent: formData.get("pickupDiscountPercent"),
     deliveryEnabled: formData.get("deliveryEnabled") === "on",
     minOrderDelivery: formData.get("minOrderDelivery"),
     largeOrderItemThreshold: formData.get("largeOrderItemThreshold"),
     defaultPrepMinutes: formData.get("defaultPrepMinutes"),
     peakPrepMinutes: formData.get("peakPrepMinutes"),
   });
-  const invalid = { ok: false, message: "Check the numbers: none can be blank, and times must be above zero. Nothing was saved." };
+  const invalid = { ok: false, message: "Check the numbers: none can be blank, times must be above zero, and the collection discount can be at most 50%. Nothing was saved." };
   if (!result.success) return invalid;
   const parsed = result.data;
 
@@ -64,6 +66,7 @@ export async function updateSettingsAction(formData: FormData): Promise<FormResu
   const data = {
     pickupEnabled: parsed.pickupEnabled,
     minOrderPickupCents,
+    pickupDiscountBps: Math.round(parsed.pickupDiscountPercent * 100),
     deliveryEnabled: parsed.deliveryEnabled,
     minOrderDeliveryCents,
     largeOrderItemThreshold: parsed.largeOrderItemThreshold,
@@ -86,6 +89,7 @@ export async function updateSettingsAction(formData: FormData): Promise<FormResu
     before: {
       pickupEnabled: before.pickupEnabled,
       minOrderPickupCents: before.minOrderPickupCents,
+      pickupDiscountBps: before.pickupDiscountBps,
       deliveryEnabled: before.deliveryEnabled,
       minOrderDeliveryCents: before.minOrderDeliveryCents,
       largeOrderItemThreshold: before.largeOrderItemThreshold,
@@ -96,6 +100,6 @@ export async function updateSettingsAction(formData: FormData): Promise<FormResu
   });
 
   revalidatePath("/admin/settings");
-  revalidatePath("/"); // the menu page shows whether delivery is offered
+  revalidatePath("/"); // the menu page shows the offers and whether delivery is on
   return { ok: true, message: "Settings saved." };
 }

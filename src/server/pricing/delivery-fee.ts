@@ -32,7 +32,8 @@ export type DeliveryPricingRuleType =
   | "DISTANCE_GUARD";
 
 export type DeliveryPricingRule =
-  | { type: "FLAT_FEE"; priority: number; feeCents: Cents }
+  /** With `maxDistanceMetres`, applies only that close; stack several for distance bands. */
+  | { type: "FLAT_FEE"; priority: number; feeCents: Cents; maxDistanceMetres?: number }
   | { type: "PASS_THROUGH"; priority: number }
   | { type: "CAPPED_PASS_THROUGH"; priority: number; capCents: Cents }
   | { type: "FREE_ABOVE_THRESHOLD"; priority: number; thresholdCents: Cents }
@@ -49,6 +50,8 @@ export type DeliveryQuoteInput = {
   subtotalCents: Cents;
   /** What Wolt quoted us for this delivery, in cents. */
   woltCostCents: Cents;
+  /** Straight-line, as Wolt charges. A distance-limited rule is skipped without it. */
+  distanceMetres?: number;
   rules: DeliveryPricingRule[];
 };
 
@@ -83,7 +86,7 @@ export type DeliveryQuote =
  * safe default — it can never silently lose money.
  */
 export function quoteDeliveryFee(input: DeliveryQuoteInput): DeliveryQuote {
-  const { subtotalCents, woltCostCents } = input;
+  const { subtotalCents, woltCostCents, distanceMetres = Infinity } = input;
   const sorted = [...input.rules].sort((a, b) => a.priority - b.priority);
 
   for (const rule of sorted) {
@@ -104,7 +107,7 @@ export function quoteDeliveryFee(input: DeliveryQuoteInput): DeliveryQuote {
       case "DISTANCE_GUARD":
         continue; // already handled
       case "FLAT_FEE":
-        fee = rule.feeCents;
+        if (distanceMetres <= (rule.maxDistanceMetres ?? Infinity)) fee = rule.feeCents;
         break;
       case "PASS_THROUGH":
         fee = woltCostCents;

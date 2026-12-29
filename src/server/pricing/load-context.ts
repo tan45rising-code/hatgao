@@ -102,6 +102,10 @@ export async function loadPricingContext(fulfilmentType: FulfilmentType): Promis
     modifiers: modifierMap,
     groups: groupMap,
     productGroups,
+    discount:
+      fulfilmentType === "PICKUP" && settings.pickupDiscountBps > 0
+        ? { kind: "PERCENTAGE", bps: settings.pickupDiscountBps }
+        : { kind: "NONE" },
     minOrderCents: fulfilmentType === "PICKUP" ? settings.minOrderPickupCents : settings.minOrderDeliveryCents,
   };
 }

@@ -78,6 +78,7 @@ CREATE TABLE settings (
   "pickupEnabled"             BOOLEAN NOT NULL DEFAULT TRUE,
   "minOrderDeliveryCents"     INTEGER NOT NULL DEFAULT 1500,
   "minOrderPickupCents"       INTEGER NOT NULL DEFAULT 0,
+  "pickupDiscountBps"         INTEGER NOT NULL DEFAULT 0,
   "defaultPrepMinutes"        INTEGER NOT NULL DEFAULT 25,
   "peakPrepMinutes"           INTEGER NOT NULL DEFAULT 35,
   "orderAckTimeoutMinutes"    INTEGER NOT NULL DEFAULT 5,

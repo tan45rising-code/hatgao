@@ -17,9 +17,11 @@ const POPULAR_BADGE_COUNT = 5;
 export function MenuBrowser({
   categories,
   mostOrdered,
+  offers,
 }: {
   categories: PublicCategory[];
   mostOrdered: PublicProduct[];
+  offers: string[];
 }) {
   const [selectedProduct, setSelectedProduct] = useState<PublicProduct | null>(null);
 
@@ -77,6 +79,7 @@ export function MenuBrowser({
       <CartDrawer
         allProducts={allProducts}
         popularProductIds={popularProductIds}
+        offers={offers}
         onSelectProduct={setSelectedProduct}
       />
     </>

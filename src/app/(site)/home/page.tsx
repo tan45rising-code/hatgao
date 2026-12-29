@@ -14,6 +14,7 @@ import { getAvailability, type OpeningHoursRow } from "@/server/menu/availabilit
 import { getPublicMenu } from "@/server/menu/public-menu";
 import { isDeliveryOffered } from "@/server/delivery/availability";
 import { loadOpeningHours, loadServiceExceptions } from "@/server/settings/get-opening-hours";
+import { loadOfferLines } from "@/server/offers";
 import { getSettings } from "@/server/settings/get-settings";
 import { formatCents } from "@/lib/money";
 import styles from "./home.module.css";
@@ -88,6 +89,7 @@ export default async function HomePage() {
   const [first, ...rest] = featured;
 
   const delivers = isDeliveryOffered(settings);
+  const offers = await loadOfferLines(settings);
   const orderLabel = delivers ? "Order takeaway or delivery" : "Order takeaway";
   const lines = [...hoursLines(shopHours), ...(kitchenLine ? [kitchenLine] : [])];
   const address = `${settings.addressLine}, ${settings.postcode} ${settings.city}`;
@@ -142,6 +144,11 @@ export default async function HomePage() {
         {!delivers && (
           <p role="status" className={styles.notice}>
             <strong>Takeaway only for now.</strong> Delivery is coming soon.
+          </p>
+        )}
+        {offers.length > 0 && (
+          <p className={styles.notice}>
+            Order online: <strong>{offers.join(" · ")}</strong>
           </p>
         )}
 

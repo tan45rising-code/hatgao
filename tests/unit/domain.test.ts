@@ -28,6 +28,8 @@ import {
   type DeliveryPricingRule,
 } from "../../src/server/pricing/delivery-fee.ts";
 
+import { offerLines } from "../../src/lib/offers.ts";
+
 import {
   priceOrder,
   type PricingContext,
@@ -276,6 +278,29 @@ test("a cheap nearby delivery is passed through under the cap", () => {
   assert.ok(q.available);
   assert.equal(q.customerFeeCents, 350);
   assert.equal(q.subsidyCents, 0);
+});
+
+test("the live rules: free from €35, else €2 up to 4 km and €3 beyond", () => {
+  const live = parseDeliveryRules([
+    { ruleType: "DISTANCE_GUARD", priority: 10, config: { maxWoltCostCents: 800 } },
+    { ruleType: "FREE_ABOVE_THRESHOLD", priority: 20, config: { thresholdCents: 3500 } },
+    { ruleType: "FLAT_FEE", priority: 30, config: { feeCents: 200, maxDistanceMetres: 4000 } },
+    { ruleType: "FLAT_FEE", priority: 40, config: { feeCents: 300 } },
+  ]);
+  const fee = (distanceMetres: number, subtotalCents: number) => {
+    const q = quoteDeliveryFee({ subtotalCents, woltCostCents: 700, distanceMetres, rules: live });
+    return q.available ? q.customerFeeCents : null;
+  };
+  assert.deepEqual([500, 4000, 4001, 6000].map((m) => fee(m, 3499)), [200, 200, 300, 300]);
+  assert.deepEqual([500, 6000].map((m) => fee(m, 3500)), [0, 0]);
+});
+
+test("offers advertise only what is on", () => {
+  assert.deepEqual(offerLines({ pickupDiscountBps: 1000, freeDeliveryFromCents: 3500 }), [
+    "Free delivery from €35",
+    "10% off when you collect",
+  ]);
+  assert.deepEqual(offerLines({ pickupDiscountBps: 0, freeDeliveryFromCents: null }), []);
 });
 
 test("the cost guard refuses an uneconomic delivery", () => {

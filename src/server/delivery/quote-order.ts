@@ -5,14 +5,13 @@
  */
 
 import type { DeliveryAddress } from "@/lib/delivery-address";
-import { prisma } from "@/server/db";
 import { getDeliveryProvider } from "@/server/delivery";
+import { loadDeliveryRules } from "@/server/delivery/load-rules";
 import { customerMessageForDeliveryError } from "@/server/delivery/messages";
 import { DeliveryError, type Coordinates, type ProviderQuote } from "@/server/delivery/types";
 import { logger, err } from "@/server/logging/logger";
 import { DEFAULT_PEAK_WINDOWS, suggestedPrepMinutes } from "@/server/menu/availability";
 import { quoteDeliveryFee, straightLineMetres } from "@/server/pricing/delivery-fee";
-import { parseDeliveryRules } from "@/server/pricing/delivery-rules";
 import { getSettings } from "@/server/settings/get-settings";
 
 export type DeliveryOrderQuote =
@@ -60,24 +59,16 @@ export async function quoteDeliveryForOrder(input: {
   }
 
   // The Agreement's 10 km limit is straight-line, so measure it that way.
-  if (straightLineMetres(quote.pickup, quote.dropoff) > settings.woltMaxDistanceMetres) {
+  const distanceMetres = straightLineMetres(quote.pickup, quote.dropoff);
+  if (distanceMetres > settings.woltMaxDistanceMetres) {
     return { ok: false, reason: "That address is too far for us to deliver. Collection is still available." };
   }
-
-  const rows = await prisma.deliveryPricingRule.findMany({
-    where: {
-      isActive: true,
-      AND: [
-        { OR: [{ validFrom: null }, { validFrom: { lte: new Date() } }] },
-        { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] },
-      ],
-    },
-  });
 
   const fee = quoteDeliveryFee({
     subtotalCents: input.foodTotalCents,
     woltCostCents: quote.priceCents,
-    rules: parseDeliveryRules(rows),
+    distanceMetres,
+    rules: await loadDeliveryRules(),
   });
   if (!fee.available) {
     return { ok: false, reason: "That address is too far for us to deliver. Collection is still available." };
