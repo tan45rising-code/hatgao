@@ -27,6 +27,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Elements } from "@stripe/react-stripe-js";
+import { formatUnit } from "@/lib/delivery-address";
 import { useCart } from "@/lib/cart/cart-context";
 import { formatCents } from "@/lib/money";
 import { stripePromise } from "@/lib/stripe-client";
@@ -86,7 +87,22 @@ export function CheckoutWizard({
     deliveryOffered ? "DELIVERY" : "PICKUP",
   );
   const isDelivery = fulfilmentType === "DELIVERY";
-  const [address, setAddress] = useState({ street: "", unit: "", city: "Nicosia", postcode: "", instructions: "" });
+  const [address, setAddress] = useState({
+    street: "",
+    flat: "",
+    floor: "",
+    city: "Nicosia",
+    postcode: "",
+    instructions: "",
+  });
+  /** As the server and the courier get it: flat and floor in one labelled line. */
+  const deliveryAddress = {
+    street: address.street,
+    unit: formatUnit(address.flat, address.floor),
+    city: address.city,
+    postcode: address.postcode,
+    instructions: address.instructions,
+  };
   const [quote, setQuote] = useState<Extract<DeliveryQuoteResult, { ok: true }> | null>(null);
   const [quoting, setQuoting] = useState(false);
 
@@ -116,7 +132,7 @@ export function CheckoutWizard({
     setQuoting(true);
     setError(null);
     try {
-      const result = await quoteDeliveryAction(cartLines, address, position ?? undefined);
+      const result = await quoteDeliveryAction(cartLines, deliveryAddress, position ?? undefined);
       if (request !== quoteRequest.current) return;
       if (result.ok) {
         setQuote(result);
@@ -170,7 +186,7 @@ export function CheckoutWizard({
       cartLines,
       fulfilment:
         isDelivery && quote
-          ? { fulfilmentType: "DELIVERY", address, location: pin ?? undefined, expectedTotalCents: quote.totalCents }
+          ? { fulfilmentType: "DELIVERY", address: deliveryAddress, location: pin ?? undefined, expectedTotalCents: quote.totalCents }
           : { fulfilmentType: "PICKUP" },
       customer: { customerName: name, customerPhone: phone, customerEmail: email || undefined, notes: notes || undefined },
     });
@@ -316,9 +332,15 @@ export function CheckoutWizard({
             <label className="mb-1 block text-sm font-medium text-hg-ink">Street and number</label>
             <input className={inputClass} autoComplete="address-line1" required {...addressField("street")} />
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-hg-ink">Flat, floor, building (optional)</label>
-            <input className={inputClass} autoComplete="address-line2" {...addressField("unit")} />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-hg-ink">Flat number (optional)</label>
+              <input className={inputClass} autoComplete="address-line2" {...addressField("flat")} />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-hg-ink">Floor (optional)</label>
+              <input className={inputClass} {...addressField("floor")} />
+            </div>
           </div>
           <div className="grid grid-cols-[2fr_1fr] gap-2">
             <div>
@@ -337,7 +359,7 @@ export function CheckoutWizard({
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-hg-ink">Note for the courier (optional)</label>
+            <label className="mb-1 block text-sm font-medium text-hg-ink">Building name, buzzer or courier note (optional)</label>
             <input className={inputClass} {...addressField("instructions")} />
           </div>
         </>

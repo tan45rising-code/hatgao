@@ -97,7 +97,7 @@ import { parseHHMM } from "../../src/lib/time.ts";
 import { nextRunAfter } from "../../src/server/jobs/backoff.ts";
 import { SignJWT } from "jose";
 import { normalizePhone } from "../../src/lib/phone.ts";
-import { validateDeliveryAddress } from "../../src/lib/delivery-address.ts";
+import { formatUnit, validateDeliveryAddress } from "../../src/lib/delivery-address.ts";
 import { readWoltConfig } from "../../src/server/delivery/config.ts";
 import { createWoltRequest } from "../../src/server/delivery/wolt/client.ts";
 import { createWoltProvider } from "../../src/server/delivery/wolt/provider.ts";
@@ -1224,6 +1224,36 @@ test("a moved map pin is what Wolt is asked to deliver to", async () => {
   await provider.quote({ ...request, location: { lat: 35.2, lon: 33.4 } });
   assert.equal("lat" in sent[0]!, false);
   assert.deepEqual([sent[1]!.lat, sent[1]!.lon], [35.2, 33.4]);
+});
+
+test("Wolt gets one parcel per order line, priced per item", async () => {
+  let sent: { parcels?: unknown } = {};
+  const provider = createWoltProvider(async (_method, _path, body) => {
+    sent = body as typeof sent;
+    return { id: "d1", wolt_order_reference_id: "w1", tracking: { url: "u" }, price: { amount: 700, currency: "EUR" }, pickup: {}, dropoff: {} };
+  }, "venue");
+  await provider.create({
+    quoteId: "q",
+    dropoff: { lat: 35, lon: 33 },
+    recipient: { name: "A", phone: "+35700000000" },
+    parcels: [
+      { description: "Summer Rolls, Chicken", quantity: 1, unitPriceCents: 500 },
+      { description: "Chicken Rice, Fried rice", quantity: 3, unitPriceCents: 900 },
+    ],
+    support: { phone: "22002235" },
+    reference: "order-id",
+    orderNumber: "HG-1",
+  });
+  assert.deepEqual(sent.parcels, [
+    { count: 1, description: "Summer Rolls, Chicken", identifier: "HG-1-1", price: { amount: 500, currency: "EUR" } },
+    { count: 3, description: "Chicken Rice, Fried rice", identifier: "HG-1-2", price: { amount: 900, currency: "EUR" } },
+  ]);
+});
+
+test("flat and floor numbers are labelled for the courier", () => {
+  assert.equal(formatUnit("9", "2"), "Flat 9, Floor 2");
+  assert.equal(formatUnit("Apt 4", "ground floor"), "Apt 4, ground floor");
+  assert.equal(formatUnit(" ", ""), "");
 });
 
 section("Delivery: webhooks");

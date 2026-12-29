@@ -34,7 +34,8 @@ export type CreateDeliveryRequest = {
   dropoff: Coordinates;
   comment?: string;
   recipient: { name: string; phone: string; email?: string };
-  parcel: { description: string; valueCents: number };
+  /** One per order line. The price is for a single one. */
+  parcels: { description: string; quantity: number; unitPriceCents: number }[];
   support: { phone: string; email?: string; url?: string };
   /** Our order id. Wolt returns the same delivery if it has seen this before. */
   reference: string;

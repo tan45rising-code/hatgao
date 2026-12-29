@@ -78,14 +78,12 @@ export function createWoltProvider(request: WoltRequest, venueId: string): Deliv
           phone_number: input.recipient.phone,
           ...(input.recipient.email ? { email: input.recipient.email } : {}),
         },
-        parcels: [
-          {
-            count: 1,
-            description: input.parcel.description,
-            identifier: input.orderNumber,
-            price: { amount: input.parcel.valueCents, currency: "EUR" },
-          },
-        ],
+        parcels: input.parcels.map((parcel, index) => ({
+          count: parcel.quantity,
+          description: parcel.description,
+          identifier: `${input.orderNumber}-${index + 1}`,
+          price: { amount: parcel.unitPriceCents, currency: "EUR" },
+        })),
         customer_support: {
           phone_number: input.support.phone,
           ...(input.support.email ? { email: input.support.email } : {}),

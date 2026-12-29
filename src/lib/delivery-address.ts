@@ -16,6 +16,15 @@ export type DeliveryAddress = {
   instructions?: string;
 };
 
+/** "9" and "2" become "Flat 9, Floor 2", so the courier knows what each number is. */
+export function formatUnit(flat: string, floor: string): string {
+  const label = (value: string, word: string, alreadySaid: RegExp) => {
+    const text = value.trim();
+    return !text || alreadySaid.test(text) ? text : `${word} ${text}`;
+  };
+  return [label(flat, "Flat", /flat|apartment|apt/i), label(floor, "Floor", /floor/i)].filter(Boolean).join(", ");
+}
+
 export function validateDeliveryAddress(
   input: DeliveryAddress,
 ): { ok: true; address: DeliveryAddress } | { ok: false; reason: string } {

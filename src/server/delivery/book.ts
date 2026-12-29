@@ -29,7 +29,7 @@ export type BookResult = { ok: true } | { ok: false; error: string };
 export async function bookDelivery(input: { orderId: string; prepMinutes: number }): Promise<BookResult> {
   const order = await prisma.order.findUnique({
     where: { id: input.orderId },
-    include: { delivery: true, items: true },
+    include: { delivery: true, items: { include: { modifiers: true } } },
   });
   if (!order?.delivery) return { ok: false, error: "This order has no delivery details." };
 
@@ -117,7 +117,11 @@ export async function bookDelivery(input: { orderId: string; prepMinutes: number
 }
 
 type OrderForBooking = NonNullable<
-  Awaited<ReturnType<typeof prisma.order.findUnique<{ where: { id: string }; include: { items: true } }>>>
+  Awaited<
+    ReturnType<
+      typeof prisma.order.findUnique<{ where: { id: string }; include: { items: { include: { modifiers: true } } } }>
+    >
+  >
 >;
 
 async function createWithFreshQuote(
@@ -127,7 +131,6 @@ async function createWithFreshQuote(
 ): Promise<CreatedDelivery> {
   const settings = await getSettings();
   const foodValueCents = order.totalCents - order.customerDeliveryFeeCents;
-  const itemCount = order.items.reduce((n, item) => n + item.quantity, 0);
 
   const attempt = async () => {
     // The checkout quote expires within the hour and carries the old prep time.
@@ -152,7 +155,11 @@ async function createWithFreshQuote(
       dropoff: quote.dropoff,
       comment: [order.deliveryLine2, order.deliveryInstructions].filter(Boolean).join(" · ") || undefined,
       recipient: { name: order.customerName, phone: order.customerPhone, email: order.customerEmail ?? undefined },
-      parcel: { description: `Food order ${order.orderNumber}, ${itemCount} items`, valueCents: foodValueCents },
+      parcels: order.items.map((item) => ({
+        description: [item.nameSnapshot, ...item.modifiers.map((m) => m.nameSnapshot)].join(", "),
+        quantity: item.quantity,
+        unitPriceCents: item.unitPriceCents,
+      })),
       support: { phone: settings.phone, email: settings.email, url: process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL : undefined },
       reference: order.id,
       orderNumber: order.orderNumber,
